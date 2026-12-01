@@ -23,6 +23,15 @@ concurrency:
   group: publish
   cancel-in-progress: false
 
+env:
+  # Mix's build lock can wait on a lock an earlier mix process in the same job
+  # already released when the new process is handed that process's lock port.
+  # Every mix process in these jobs runs one at a time on its build path; a job
+  # that runs mix concurrently on one build path sets this to "1" at job level.
+  # Remove this with the pin move to the first stable Elixir release carrying
+  # upstream commits d3f4cc8 and b703302.
+  MIX_OS_CONCURRENCY_LOCK: "0"
+
 jobs:
   upload:
     if: contains(fromJSON('["corepay","palermo-git"]'), github.actor) && contains(fromJSON('["corepay","palermo-git"]'), github.triggering_actor)
