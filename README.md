@@ -12,6 +12,44 @@ snapshot, then CAP assembles and publicly verifies the compact.
 only on CAP. Runtime dependencies are CAP and the value-free `:telemetry`
 signing span.
 
+## Why use the CAP signer with the agents you already run
+
+An agent that signs agreements for your company needs a signing key. Common setups put the key in
+the agent's environment, or give the agent an API that signs whatever bytes it sends. The signer
+sits between your agent and your key store and adds checks before and after each signature.
+
+| | Signing without the library | With the CAP signer added |
+|---|---|---|
+| Where is the private key? | Often in the agent's environment, or behind an API that signs anything | In your HSM, cloud key service or other custody; the library calls a handle and never sees the key |
+| What gets signed? | Whatever bytes the agent builds | CAP's exact bytes for one of five record types, built from checked fields |
+| Something that would not check out | Found later, by the other party | Refused before the key is used: wrong key, contradictory fields, size limits, unsupported algorithm |
+| A key used for the wrong job | Depends on the agent following its instructions | A party's published key history can limit each key to roles and record types; a key outside its limit is refused before the key store signs |
+| Is the result good? | A separate check, if someone wrote one | Each signature is checked against the key, and the finished record is checked by CAP before the call returns |
+
+**In everyday terms.** After a key change, the agent that renews supplier agreements is still
+pointed at the old key. Without the library, the key store signs and the supplier's systems reject
+the acceptance days later. With the signer, the call returns `signing_key_mismatch` before the key
+store is touched. The signer caught the wrong key; whether the renewal should happen at all stays
+with your code.
+
+**Where the CAP signer adds little**
+
+If you already sign through your own key-store code and run CAP's verifier on every result, the
+signer mainly saves you writing and maintaining those checks.
+
+**Where the CAP signer earns its place**
+
+- An agent signs for your company and must never hold the private key.
+- A record the other party will reject should fail on your side, before the key is used.
+- Different keys sign different kinds of records, and that split should hold whatever the agent does.
+
+**What the CAP signer does not do**
+
+It does not decide whether your agent should be signing. Anyone your code lets call it can ask it
+to sign; keep that choice in your own code. It does not evaluate the terms it signs.
+
+**Related open protocols.** Each does one job and can be used without the others. [ABP](https://github.com/baselabs/agent_blueprint_protocol) describes an agent and its declared limits so a host can check them. [CAP](https://github.com/baselabs/charter_agreement_protocol) records what the parties agreed and which version is in force. [BAP](https://github.com/baselabs/bounded_authority_protocol) lets a service check a signed grant for each action an agent attempts. [RequestSeal](https://github.com/baselabs/request_seal) lets a receiver check which key signed each HTTP request or response and that the signed parts arrived unchanged.
+
 ## Installation
 
 ```elixir
