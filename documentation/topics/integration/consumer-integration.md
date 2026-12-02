@@ -28,12 +28,13 @@ application must verify the bytes again with its own retained context.
 
 ### Emission pairs
 
-Legacy artifacts, including receipts, use `"Ed25519"` at protocol
-revision 2 by default or `"ML-DSA-65"` at revision 3. Revision-8 party descriptors, acceptances (including the
-assignor's marked acceptance), and termination notices can use either
-algorithm with `protocol_revision` 8. Retained revision-1 artifacts
-(`alg: "EdDSA"`) remain verifiable under the full profile on a capable runtime,
-subject to strict encoding rules and published security corrections.
+Legacy artifacts, including receipts, use `"Ed25519"` at protocol revision 2
+or `"ML-DSA-65"` or `"ML-DSA-87"` at revision 3. Use any of these algorithms for
+revision-8 descriptors, acceptances (including the assignor's marked
+acceptance), and termination notices, or for revision-9 descriptors.
+Revision-9 descriptors carry a fresh possession proof for each active key.
+The full profile verifies retained artifacts that use a verify-only
+algorithm, including revision-1 JWS headers with `alg: "EdDSA"`.
 
 Verification composes across supported revisions when the retained context,
 profile, and runtime admit every required algorithm. Upgrade a verifier that lacks a newly selected
@@ -58,14 +59,16 @@ limits = CAP.Limits.default()
 {:ok, acceptance_facts} =
   CAP.verify_acceptance(acceptance_compact, revision, chain, limits)
 
-# A revision-only receipt check: structure and bindings, NOT its signature.
-{:ok, receipt_facts} = CAP.verify_receipt(receipt_compact, revision, limits)
+# Authenticate a receipt using the revisions and signed evidence you hold.
+{:ok, view} = CAP.verify_chain(revisions, acceptances, descriptors, terminations, limits)
+{:ok, receipt_facts} = CAP.verify_receipt(receipt_compact, view, limits)
 ```
 
-A receipt checked against only an unsigned revision reports `:signature` in
-`not_verified`: no descriptor key or governing view is available. For an
-authenticated receipt, pass full verified `ChainFacts` to `verify_receipt/3`
-and inspect its signature, governance and conflict facts.
+Read `receipt_facts.named_revision` for whether the named revision is accepted,
+proposed or absent, and `receipt_facts.view_fork` for fork evidence in the view.
+`governing_match` describes the held chain at the receipt's issuer-authored
+`occurred_at`. Use `envelope_digest` when tracking the exact compact. Use
+`CAP.decode_receipt/2` for a claims-only read.
 
 ## 3. When the counterparty also signs
 
@@ -94,15 +97,14 @@ freshness, and authority decisions. See [Security boundaries](security.md).
 
 Pass `key_identity: {kid, public_key}` when the caller already knows the
 public identity. CAP prepares with that identity before either handle
-callback. Where the context supplies descriptor membership evidence, an
-identity absent from that history returns
+callback for receipts, acceptances, terminations and descriptors through
+revision 8. An identity absent from the required descriptor history returns
 `{:error, {:refused, :signing_key_mismatch}}` without a snapshot or signature
 request.
 
 After successful preparation, a different handle snapshot returns the
 same refusal and leaves the signing callback uncalled.
 
-For receipts against a bare legacy revision, CAP checks key shape and runtime
-support during preparation. The signer then compares the declared identity
-to the handle snapshot before signing. Revision 8 requires verified chain
-context for receipt signing.
+For revision-9 descriptors, the declared identity applies to continuity.
+CAS compares it against the continuity snapshot before custody signs any
+possession proof. CAP prepares continuity once every proof is assembled.

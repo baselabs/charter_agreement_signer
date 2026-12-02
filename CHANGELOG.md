@@ -15,12 +15,22 @@ and this project adheres to
 
 ### Changed
 
+- Require Charter Agreement Protocol 2.x and verified chain facts for receipt
+  signing. Refuse receipts naming absent or proposed revisions.
+- Pass a CAP `SigningRequest` to custody's `sign/2` callback. The request
+  carries the signing purpose, artifact kind, protocol revision, key ID,
+  algorithm, and exact transcript.
+- Use CAP's issuance registry, which admits Ed25519, ML-DSA-65, and ML-DSA-87.
+
 - Organize the signer guides by task and add one compatibility reference.
   Publish the Markdown documentation and `llms.txt` alongside HTML.
+- Generate the release SBOM in landing CI without pruning OTP applications
+  from the code path.
 
-- Generate the release SBOM without pruning OTP applications from the code
-  path, and generate it in landing CI so release tooling is checked before
-  publication.
+### Added
+
+- Sign revision-9 descriptors with ordered possession proofs from every
+  active key before the continuity signature.
 
 ## [1.4.0] — 2026-11-28
 

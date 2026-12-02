@@ -17,8 +17,8 @@ mix test
 ```
 
 `CharterLifecycle.run/0` signs both descriptors, creates the genesis
-revision, signs and verifies both acceptances, then signs a receipt and a
-mutual termination. It also shows the refusal for a signature from the
+revision, signs and verifies both acceptances, then signs a receipt against
+the verified chain facts and signs a mutual termination. It also shows the refusal for a signature from the
 wrong key. The exchange returns closed errors at its boundary. See
 [When the counterparty also signs](../../documentation/topics/integration/consumer-integration.md#3-when-the-counterparty-also-signs).
 

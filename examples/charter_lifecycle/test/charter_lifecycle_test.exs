@@ -10,8 +10,6 @@ defmodule CharterLifecycleTest do
   alias CharterAgreementSigner, as: Signer
   alias CharterLifecycle.{Charter, Counterparty, Exchange, Keys, Keys.Handle}
 
-  alias CharterAgreementProtocol, as: CAP
-
   test "the complete lifecycle round-trips and every artifact verifies" do
     result = CharterLifecycle.run()
 
@@ -19,8 +17,15 @@ defmodule CharterLifecycleTest do
     assert :ok = Counterparty.verify_descriptor(result.issuer_descriptor)
     assert :ok = Counterparty.verify_descriptor(result.acceptor_descriptor)
 
-    {:ok, revision} = CAP.decode_charter_revision(result.revision, CAP.Limits.default())
-    assert :ok = Counterparty.verify_receipt(result.receipt, revision)
+    assert {:ok, chain} =
+             Counterparty.verify_chain_view(
+               [result.revision],
+               [result.issuer_acceptance, result.acceptor_acceptance],
+               [result.issuer_descriptor, result.acceptor_descriptor],
+               []
+             )
+
+    assert :ok = Counterparty.verify_receipt(result.receipt, chain)
 
     assert result.wrong_key == :refused_loudly
     assert String.contains?(result.issuer_descriptor, ".")

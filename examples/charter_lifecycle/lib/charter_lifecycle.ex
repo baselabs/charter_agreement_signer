@@ -65,7 +65,7 @@ defmodule CharterLifecycle do
     ^governing = revision.digest
 
     # 5. An effect receipt over the governing revision.
-    {:ok, receipt} = sign_receipt(revision, issuer_handle)
+    {:ok, receipt} = sign_receipt(revision, issuer_handle, facts)
 
     # 6. A mutual termination from the acceptor side — signed against the
     #    ACCEPTED view (the CAP preparation's governing check refuses every revision
@@ -125,13 +125,11 @@ defmodule CharterLifecycle do
     end
   end
 
-  defp sign_receipt(revision, handle) do
+  defp sign_receipt(revision, handle, chain) do
     claims = Charter.receipt_claims(revision)
 
-    with {:ok, revision_struct} <-
-           CAP.decode_charter_revision(revision.bytes, CAP.Limits.default()),
-         {:ok, %{receipt: compact}} <- Signer.sign_receipt(claims, handle, revision_struct),
-         :ok <- Counterparty.verify_receipt(compact, revision_struct) do
+    with {:ok, %{receipt: compact}} <- Signer.sign_receipt(claims, handle, chain),
+         :ok <- Counterparty.verify_receipt(compact, chain) do
       Exchange.deliver(compact)
     end
   end

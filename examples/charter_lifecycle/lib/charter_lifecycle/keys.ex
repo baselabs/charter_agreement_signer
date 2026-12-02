@@ -27,14 +27,16 @@ defmodule CharterLifecycle.Keys.Handle do
   @moduledoc false
   @behaviour CharterAgreementSigner
 
+  alias CharterAgreementProtocol.SigningRequest
+
   # The handle term is {kid, public, private} — DEMO-ONLY (key material in
   # process memory). A production handle's term is a key REFERENCE.
   @impl true
-  def sign(message, {_kid, _public, private}) when is_binary(message) do
+  def sign(%SigningRequest{transcript: message}, {_kid, _public, private}) do
     {:ok, :crypto.sign(:eddsa, :none, message, [private, :ed25519])}
   end
 
-  def sign(_message, _handle), do: {:error, :invalid_handle}
+  def sign(_request, _handle), do: {:error, :invalid_handle}
 
   @impl true
   def key_identity({kid, public, _private})

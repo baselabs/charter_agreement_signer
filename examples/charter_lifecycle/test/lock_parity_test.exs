@@ -10,7 +10,7 @@ defmodule CharterLifecycle.LockParityTest do
       version = to_string(Application.spec(:charter_agreement_protocol, :vsn))
       assert elem(dependency, 1) == "== #{version}"
     else
-      assert elem(dependency, 1) == "~> 1.3"
+      assert elem(dependency, 1) == "~> 2.0"
 
       example_lock = File.read!("mix.lock")
       library_lock = File.read!(Path.expand("../../mix.lock", File.cwd!()))

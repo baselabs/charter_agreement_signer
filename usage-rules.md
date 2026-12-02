@@ -13,7 +13,8 @@ before choosing dependencies and a runtime.
 
 Pass a `{module, ref}` handle. Implement `key_identity/1` to return
 `{:ok, {kid, public_key}}` from one observation of the key version used by
-`sign/2`. Keep key bytes out of claims and handle references. See the
+`sign/2`. Implement `sign(request, ref)` with CAP's `SigningRequest` and sign
+its `transcript`. Keep key bytes out of claims and handle references. See the
 [custody recipes](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/how-to/recipes.md).
 
 ```elixir
@@ -31,7 +32,10 @@ acceptance, `sign_party_replacement/4` for a departing party's marked
 acceptance, `sign_termination/4` for a termination notice, and
 `sign_receipt/4` for a receipt. Give the call the verified context for
 that artifact. Pass verified predecessor facts in `:predecessor` when
-signing a successor descriptor.
+signing a successor descriptor. For revision 9, pass `:possession_handles`
+as a map from each active key ID to its handle. Supply the continuity
+handle separately and leave `possession_proofs` out of the claims. Pass
+verified `ChainFacts` containing the accepted named revision for a receipt.
 
 Choose the algorithm and claims revision together. Match `:profile` and
 `:limits` to the artifacts you expect to read and produce. See the

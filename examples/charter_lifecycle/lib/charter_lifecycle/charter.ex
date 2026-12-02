@@ -1,10 +1,7 @@
 # The charter's claim material: descriptor claims (each pinning its party's
 # verification key) and the genesis revision's canonical bytes. Everything
-# byte-shaped flows through CAP's public canonicalization/digest modules —
-# this example never re-implements canonical bytes. All claims carry
-# protocol_revision 2: this is a greenfield flow, and CAP 0.2's emission rule
-# mints exactly ("Ed25519", 2) — a host hand-write of revision-1 claims would
-# be refused during CAP preparation.
+# byte-shaped flows through CAP's public canonicalization and digest modules.
+# The example emits protocol revision 2 artifacts with Ed25519.
 defmodule CharterLifecycle.Charter do
   @moduledoc false
 

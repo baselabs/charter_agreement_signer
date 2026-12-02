@@ -16,10 +16,11 @@ service. The library calls `key_identity/1` to take one snapshot of the
 public key and key ID. The protected header uses the key ID from that
 snapshot. Keep private key material inside custody.
 
-If the caller supplies `:key_identity`, CAP checks that identity before
-the handle runs. The handle's snapshot must then match the supplied
-identity. Otherwise CAP prepares the signing request with the handle's
-snapshot. The caller's `sign/2` receives CAP's exact signing bytes.
+With `:key_identity`, the handle's snapshot must match the supplied
+identity. For revision-9 descriptors, the identity applies to continuity
+and is checked before custody signs any possession proof. The custody
+callback receives CAP's `SigningRequest` with the exact transcript and
+its purpose, kind, revision, key ID, and algorithm.
 
 The signer checks the returned signature against the snapshot public key
 before assembly. A key mismatch at this step, a custody error, or an

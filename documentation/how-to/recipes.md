@@ -12,8 +12,8 @@ your own client and custody service. For an in-memory signing example, see
 
 ## Recipe: a network-HSM key handle
 
-Supply a client module for the network HSM. Return `{:ok, binary}` or
-`{:error, term}` from `sign/2`. If the callback exits, the signer returns
+Supply a client module for the network HSM. Implement `sign(request, ref)` and sign the request's exact `transcript`.
+Return `{:ok, binary}` or `{:error, term}`. If the callback exits, the signer returns
 `:signing_failed`. An exit in `key_identity/1` returns
 `:invalid_key_handle`.
 
@@ -35,12 +35,14 @@ defmodule MyApp.HsmHandle do
 
   @behaviour CharterAgreementSigner
 
+  alias CharterAgreementProtocol.SigningRequest
+
   @impl true
-  def sign(message, hsm_key_ref) when is_binary(message) do
+  def sign(%SigningRequest{alg: "Ed25519", transcript: message}, hsm_key_ref) do
     client().sign_ed25519(hsm_key_ref, message)
   end
 
-  def sign(_message, _ref), do: {:error, :invalid_handle}
+  def sign(_request, _ref), do: {:error, :invalid_handle}
 
   @impl true
   def key_identity(hsm_key_ref) do
@@ -62,10 +64,12 @@ for the immutable key version the client signs with.
 defmodule MyApp.KmsHandle do
   @behaviour CharterAgreementSigner
 
+  alias CharterAgreementProtocol.SigningRequest
+
   # ref names an immutable Ed25519 key version, never a mutable rotation alias.
   # Configure :my_app, :kms_client with your client module.
   @impl true
-  def sign(message, kms_ref) when is_binary(message) do
+  def sign(%SigningRequest{alg: "Ed25519", transcript: message}, kms_ref) do
     case client().sign(kms_ref, message) do
       {:ok, <<sig::binary-size(64)>>} -> {:ok, sig}
       {:ok, _wrong_size} -> {:error, :kms_bad_signature_size}
@@ -73,7 +77,7 @@ defmodule MyApp.KmsHandle do
     end
   end
 
-  def sign(_message, _ref), do: {:error, :invalid_handle}
+  def sign(_request, _ref), do: {:error, :invalid_handle}
 
   @impl true
   def key_identity(kms_ref) do
@@ -127,18 +131,26 @@ Full walkthrough: [consumer-integration.md](https://github.com/baselabs/charter_
 
 ## Rotate a descriptor key
 
-Use `sign_descriptor/3` with `"protocol_revision" => 8`
-for a committed descriptor or its successor. Compute the successor's complete
-active key commitment with CAP's `descriptor_next_key_commitment/2`
-and put it in the current descriptor's `next_key_commitment` field. To sign
-the successor, supply the current descriptor's verified facts in
-`:predecessor` and use a handle for one of its active signing keys.
+Pass the current descriptor's verified facts in `:predecessor` and use
+an in-scope active predecessor key for continuity. For a revision-9
+successor, also pass `:possession_handles` with one entry per active
+successor key ID, including any keys carried over from the predecessor.
+Leave `possession_proofs` out of the claims.
 
-CAP checks the opening before the handle signs. A failed opening returns
-`descriptor_commitment_mismatch` as an invalid-input code. After signing,
-include the complete signed history in the unsigned distribution document.
-Encode the document with `CAP.encode_descriptor_publication/2`, then
-verify the bytes with `CAP.verify_descriptor_publication/2`.
+You can commit to the successor's active key set by setting the current
+descriptor's `next_key_commitment` to the result of
+`CAP.descriptor_next_key_commitment/2`. To open a commitment, the
+successor must retain every promised active key. If the current descriptor
+has no commitment, an available in-scope continuity key can sign a
+successor that omits or retires a lost key. Retired keys carry no proofs.
+If continuity or a required proof is unavailable, re-anchoring needs a
+new genesis and a host-controlled party replacement. Replacement still
+requires assent from the departing party.
+
+After signing, include the complete signed history in the unsigned
+distribution document. Use the final descriptor's revision for a history
+that ends at revision 9. Encode with `CAP.encode_descriptor_publication/2`
+and verify with `CAP.verify_descriptor_publication/2`.
 
 ## Recipe: inspect a signed receipt
 

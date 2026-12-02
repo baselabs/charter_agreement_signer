@@ -39,6 +39,11 @@ malformed inputs. A `key_identity` option names a table key whose public
 identity is supplied to CAP before the handle is called. The row's usual
 `key` still selects the real handle.
 
+The published cases stay byte for byte. A bare receipt revision that reaches
+preparation now returns `signing_refused` without a custody call. Current
+receipt cases in the Elixir suite also use real accepted, proposed and absent
+revision contexts to check the chain-only contract.
+
 Expected outcomes contain `shape`, `code`, `snapshot_called` and
 `custody_called`. Success is `shape: "ok", code: null`. Nested errors use
 `shape: "refused"` or `"invalid_input"` and their code; top-level errors
@@ -55,7 +60,7 @@ before checking successor linkage, so even the wrong predecessor returns
 the substrate error there.
 
 `test/fixtures/mldsa_predecessors.etf` (repository-only) retains the public
-predecessor facts in CAP 1.3's struct format. It contains no private keys. The runner
+predecessor facts in CAP's current struct format. It contains no private keys. The runner
 checks its lineage against the table and, on a capable runtime, compares
 the entire facts record with fresh public verification. The limited runtime
 passes these retained facts to the real signer, whose CAP preparation

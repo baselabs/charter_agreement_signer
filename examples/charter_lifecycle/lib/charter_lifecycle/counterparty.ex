@@ -42,9 +42,9 @@ defmodule CharterLifecycle.Counterparty do
     end
   end
 
-  @spec verify_receipt(binary(), CAP.CharterRevision.t()) :: verdict()
-  def verify_receipt(compact, revision) do
-    collapse(CAP.verify_receipt(compact, revision, Limits.default()))
+  @spec verify_receipt(binary(), CAP.ChainFacts.t()) :: verdict()
+  def verify_receipt(compact, chain) do
+    collapse(CAP.verify_receipt(compact, chain, Limits.default()))
   end
 
   defp collapse({:ok, _facts}), do: :ok

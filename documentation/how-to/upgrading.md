@@ -10,6 +10,38 @@ retains. Check [Compatibility](https://github.com/baselabs/charter_agreement_sig
 versions and security advisories. See the [changelog](https://github.com/baselabs/charter_agreement_signer/blob/master/CHANGELOG.md)
 for release history.
 
+## From 1.4.x to 2.0.0
+
+Update the signer and the verifier together. See [Compatibility](../reference/compatibility.md)
+for supported requirements. Rebuild retained facts from the original
+artifacts with CAP 2.x.
+
+1. Change the custody callback to `sign(request, ref)`. Match on
+   `%CharterAgreementProtocol.SigningRequest{}` and sign `request.transcript`
+   with the key named by `request.kid` and `request.alg`. Use
+   `request.purpose` to distinguish continuity and possession from each
+   other and from acceptance, party replacement, termination, and receipt
+   signing. Keep returning the raw signature and keep `key_identity/1`
+   atomic. See the [custody recipes](recipes.md) for implementations.
+2. Replace the decoded revision argument to `sign_receipt/4` with the
+   result of `CAP.verify_chain/5` over the revisions, acceptances,
+   descriptors, and terminations you hold. The receipt must name an
+   accepted revision in that view. Handle `{:error, {:refused, :signing_refused}}`
+   for a bare revision, an absent revision, or a proposal that has yet to
+   be accepted.
+3. Use the same verified chain facts with `CAP.verify_receipt/3`. Replace
+   reads of `chain_conflict` with `view_fork` and `named_revision`.
+   Use `CAP.decode_receipt/2` when you only need the claims. Use
+   `envelope_digest` for exact compact identity.
+4. Upgrade receiving verifiers before issuing revision-9 descriptors.
+   Keep the positional continuity handle and pass
+   `possession_handles: %{kid => handle}` with every active declaration
+   represented. Supply claims without `possession_proofs`. A revision-8
+   commitment can open at revision 9 with the same active key set. Keep
+   revision-8 artifacts and their existing identities. Use only
+   issuance-eligible algorithms in revision-9 key declarations, including
+   retired entries.
+
 ## Update a 1.0 integration
 
 1. Update the signer and CAP together using the requirements on the
