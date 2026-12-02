@@ -248,7 +248,7 @@ defmodule PublishWorkflowTest do
                      trap 'rm -f -- "$bundle"' EXIT
                      (cd "$RUNNER_TEMP" && gh attestation download "$archive" --repo "$GITHUB_REPOSITORY")
                      gh attestation verify "$archive" --repo "$GITHUB_REPOSITORY" --bundle "$bundle" \
-                       --signer-workflow "$signer" --source-ref "$GITHUB_REF" --predicate-type "$RELEASE_SOURCE_PREDICATE" --format json |
+                       --signer-workflow "$signer" --source-ref "$GITHUB_REF" --predicate-type "$predicate" --format json |
                        jq -e --arg commit "$PUBLISHED_COMMIT" \
                          'any(.[]; .verificationResult.statement.predicate.release_commit == $commit)' >/dev/null
            """

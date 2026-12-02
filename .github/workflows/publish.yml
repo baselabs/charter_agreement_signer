@@ -31,8 +31,6 @@ env:
   # Remove this with the pin move to the first stable Elixir release carrying
   # upstream commits d3f4cc8 and b703302.
   MIX_OS_CONCURRENCY_LOCK: "0"
-  # This identifier is signed into published attestations.
-  RELEASE_SOURCE_PREDICATE: ${{ format('https://github.com/baselabs/charter_agreement_signer/blob/master/{0}/{1}#release-source-attestation', 'docs', 'release.md') }}
 
 jobs:
   upload:
@@ -221,7 +219,7 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: release-assets/charter_agreement_signer-${{ env.VERSION }}.tar
-          predicate-type: ${{ env.RELEASE_SOURCE_PREDICATE }}
+          predicate-type: https://github.com/baselabs/charter_agreement_signer/blob/master/docs/release.md#release-source-attestation
           predicate: '{"release_commit":"${{ steps.served.outputs.commit }}"}'
 
       - name: Attest release SBOM
@@ -237,12 +235,13 @@ jobs:
         run: |
           archive="$GITHUB_WORKSPACE/release-assets/charter_agreement_signer-${VERSION}.tar"
           signer="$GITHUB_REPOSITORY/.github/workflows/publish.yml"
+          predicate="https://github.com/baselabs/charter_agreement_signer/blob/master/docs/release.md#release-source-attestation"
           digest=$(sha256sum < "$archive")
           bundle="$RUNNER_TEMP/sha256:${digest%% *}.jsonl"
           trap 'rm -f -- "$bundle"' EXIT
           (cd "$RUNNER_TEMP" && gh attestation download "$archive" --repo "$GITHUB_REPOSITORY")
           gh attestation verify "$archive" --repo "$GITHUB_REPOSITORY" --bundle "$bundle" \
-            --signer-workflow "$signer" --source-ref "$GITHUB_REF" --predicate-type "$RELEASE_SOURCE_PREDICATE" --format json |
+            --signer-workflow "$signer" --source-ref "$GITHUB_REF" --predicate-type "$predicate" --format json |
             jq -e --arg commit "$PUBLISHED_COMMIT" \
               'any(.[]; .verificationResult.statement.predicate.release_commit == $commit)' >/dev/null
 
