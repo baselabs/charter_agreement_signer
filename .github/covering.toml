@@ -1,0 +1,47 @@
+# mix ci runs the same gate before the selected ExUnit tests.
+gate = [{ run = "mix gate", env = { MIX_ENV = "test" } }]
+
+setup = [
+  "actions/checkout",
+  "erlef/setup-beam",
+  "actions/setup-go",
+  "actions/upload-artifact",
+]
+
+[[ignore_env]]
+name = "GATE_CLASS"
+reason = "Classifies the qualification job. The gate commands do not read it."
+
+[[ignore_env]]
+name = "MIX_OS_CONCURRENCY_LOCK"
+reason = "Works around a lock handoff between sequential Mix processes on the hosted runner."
+
+[[ci_only]]
+job = "gate"
+step = "Read defaults and compatibility lanes"
+reason = "Writes declared runtimes to the hosted setup actions' step outputs."
+
+[[ci_only]]
+job = "gate"
+step = "Compose the qualification matrix"
+reason = "Writes the supported lanes to the workflow's job matrix."
+
+[[ci_only]]
+job = "gate"
+step = "Refuse BEAM runtime drift"
+reason = "Checks the BEAM runtime installed by the hosted setup action against the declared pin."
+
+[[ci_only]]
+job = "gate"
+step = "Refuse Go runtime drift"
+reason = "Checks the Go runtime installed by the hosted setup action against the declared pin."
+
+[[ci_only]]
+job = "gate"
+step = "Install the Hex client pinned by the release action"
+reason = "Installs the release action's pinned Hex client on the hosted runner."
+
+[[ci_only]]
+job = "gate"
+step = "Save checked dependency sources"
+reason = "Packs the fetched dependency sources for the hosted build jobs."

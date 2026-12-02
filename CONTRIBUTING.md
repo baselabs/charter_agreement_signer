@@ -22,18 +22,21 @@ run on Linux. The TypeScript checks also require Node (pinned in
 
 ## Qualification
 
-Run the checks for this public repository in GitHub CI. The `mix ci` alias
-requires `MIX_ENV=test` so that test support compiles. CI runs formatting,
-warnings-as-errors compilation, Credo, Dialyzer, the tests, ExDoc with
-warnings as errors, dependency audits and currency, package census,
-consumer smoke, and archive reproducibility checks.
+Run qualification for this public repository in GitHub CI. The gate checks
+formatting, package declarations, dependency locks and advisories, archive
+reproducibility, workflow syntax, and commit history before the signer and
+example builds.
 
-CI runs the standard and capability-limited signing lanes and merges their
-coverage exports before enforcing the 100.0% floor. The standard runtime
-supports ML-DSA. The limited runtime links against OpenSSL without ML-DSA
-support. The aggregate gate accepts the limited export via
-`CAS_LIMITED_COVERAGE`. For the `mix ci` alias, use `CAS_LIMITED_PATH`
-to point to the limited toolchain's executables.
+On the qualification toolchain, `MIX_ENV=test mix ci <test files or directories>`
+runs the same gate followed by the selected signer tests.
+
+CI compiles and tests the supported Elixir and OTP lanes, including the
+lifecycle example and pinned TypeScript interop. It runs Dialyzer, builds the
+docs and release archives, and exercises signing from an unpacked package.
+
+The coverage job merges exports from the standard and capability-limited
+lanes before enforcing the 100.0% floor. The standard runtime supports ML-DSA.
+The limited runtime links against OpenSSL without ML-DSA support.
 
 Keep dependency constraints and locks aligned. `scripts/check_deps_current.exs`
 checks for resolvable `mix hex.outdated` drift. Document deliberate pins
