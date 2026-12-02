@@ -14,8 +14,8 @@ defmodule CharterLifecycle.LockParityTest do
 
       example_lock = File.read!("mix.lock")
       library_lock = File.read!(Path.expand("../../mix.lock", File.cwd!()))
-      assert protocol_version(example_lock) == "1.3.0"
-      assert protocol_version(library_lock) == "1.3.0"
+      assert "2." <> _ = protocol_version(library_lock)
+      assert protocol_version(example_lock) == protocol_version(library_lock)
     end
   end
 
