@@ -143,10 +143,14 @@ defmodule CharterAgreementSigner do
 
   Pass verified `CAP.ChainFacts.t()`. CAP re-verifies the retained view and
   checks the snapshot against the issuing party's active keys and receipt scope.
-  A bare revision or a named revision that is absent or proposed returns
-  `{:error, {:refused, :signing_refused}}`. Governance at `occurred_at` is a
-  verification fact. Receipt claims use revision 2 for Ed25519 or revision 3
-  for ML-DSA.
+  A bare revision or a matching proposal returns `{:error, {:refused, :signing_refused}}`.
+  When the named revision is absent, CAP returns the same refusal if accepted
+  revisions in the view recognize the claimed charter and both roles. If the
+  view has no accepted revision, those claims cannot be recognized and CAP
+  returns `{:error, {:invalid_input, :receipt_claims_mismatch}}`.
+
+  Governance at `occurred_at` is a verification fact. Receipt claims use
+  revision 2 for Ed25519 or revision 3 for ML-DSA.
 
   Pass the compact and chain facts to `CharterAgreementProtocol.verify_receipt/3`
   to authenticate the result.

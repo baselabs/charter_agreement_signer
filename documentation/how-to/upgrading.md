@@ -27,8 +27,10 @@ artifacts with CAP 2.x.
    result of `CAP.verify_chain/5` over the revisions, acceptances,
    descriptors, and terminations you hold. The receipt must name an
    accepted revision in that view. Handle `{:error, {:refused, :signing_refused}}`
-   for a bare revision, an absent revision, or a proposal that has yet to
-   be accepted.
+   for a bare revision, a matching proposal, or an absent revision whose
+   charter and roles are recognized by the accepted revisions in the view.
+   For an absent revision in a view with no accepted revision, handle
+   `{:error, {:invalid_input, :receipt_claims_mismatch}}`.
 3. Use the same verified chain facts with `CAP.verify_receipt/3`. Replace
    reads of `chain_conflict` with `view_fork` and `named_revision`.
    Use `CAP.decode_receipt/2` when you only need the claims. Use

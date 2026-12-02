@@ -2,7 +2,7 @@
 
 `signer_cases.json` is the Elixir signer's language-neutral conformance request
 table, shipped in the Hex archive. TypeScript implementations must run the same
-bytes. SHA-256: `8fe2319b63191b8f2c18677ff358a019a50a232531b2df04c56e06e038a64681`.
+bytes. SHA-256: `6f0486b14554e88e9fadbf4d191b30fc46fb6be07926ce21626f19d8e6f429df`.
 
 The packaged `priv/signer-source.json` and `priv/verifier-source.json` name
 the exact public TypeScript commits checked against this release.
@@ -27,7 +27,6 @@ values are literal malformed contexts or `null`. Context records are:
 - `set`: raw `revisions`, `descriptors`, `acceptances`, `terminations` arrays.
 - `chain`: the same arrays, verified into retained chain context at default
   limits and full profile before the signing request.
-- `revision`: `text`, decoded into bare revision context.
 - `predecessor`: `descriptors`, verified genesis first to obtain the last
   descriptor's facts. This context becomes the descriptor-only predecessor
   option.
@@ -38,11 +37,6 @@ has `algorithms` and inclusive `revisions: [min, max]`; other values remain
 malformed inputs. A `key_identity` option names a table key whose public
 identity is supplied to CAP before the handle is called. The row's usual
 `key` still selects the real handle.
-
-The published cases stay byte for byte. A bare receipt revision that reaches
-preparation now returns `signing_refused` without a custody call. Current
-receipt cases in the Elixir suite also use real accepted, proposed and absent
-revision contexts to check the chain-only contract.
 
 Expected outcomes contain `shape`, `code`, `snapshot_called` and
 `custody_called`. Success is `shape: "ok", code: null`. Nested errors use
@@ -66,15 +60,17 @@ the entire facts record with fresh public verification. The limited runtime
 passes these retained facts to the real signer, whose CAP preparation
 re-verifies the signatures. Regenerate the fixture on a capable runtime
 with `MIX_ENV=test mix run --no-start scripts/build_mldsa_predecessors.exs`.
-Cases that need a freshly verified ML-DSA chain context still carry the
-suite's `requires_mldsa_substrate` tag. The limited suite exercises all
-five signing kinds and a context-only substrate refusal.
+Cases that need a freshly verified ML-DSA chain context carry the
+`requires_mldsa_substrate` tag. The limited suite checks receipt refusal
+with an Ed25519-signed chain that declares an ML-DSA key. It also exercises
+the other signing kinds and a context-only substrate refusal.
 
 `signer_cases_test.exs` executes each row as a real signing call, traces
 callback counts and independently verifies every success. The table also
 includes both same-kid receipt candidates in a view with two accepted
-revisions. The exact Ed25519 compacts were generated with CAP's canonical
-framing and real seed signatures independently of the signer under test.
+revisions. Both refuse before custody because the named revision is absent.
+The exact Ed25519 compacts were generated with CAP's canonical framing
+and real seed signatures independently of the signer under test.
 The runner also exercises an active key outside the pinned descriptor scope,
 matched vote evidence, and receipt inspection against retained artifacts.
 

@@ -2,7 +2,7 @@ defmodule CharterAgreementSigner.SignerCasesTest do
   use ExUnit.Case, async: false
 
   alias CharterAgreementProtocol, as: CAP
-  alias CharterAgreementProtocol.{Capability.Profile, CharterRevision, Error, Limits}
+  alias CharterAgreementProtocol.{Capability.Profile, Error, Limits}
 
   alias CharterAgreementSigner, as: Signer
 
@@ -43,8 +43,8 @@ defmodule CharterAgreementSigner.SignerCasesTest do
     ml-receipt-ok
     ml-successor-ok
     ed-receipt-chain-ok
-    ed-receipt-first-candidate-ok
-    ed-receipt-second-candidate-ok
+    ed-receipt-first-candidate-absent
+    ed-receipt-second-candidate-absent
     descriptor-ed-other-mismatch
     descriptor-ed-same-kid-mismatch
     acceptance-ed-other-mismatch
@@ -347,7 +347,6 @@ defmodule CharterAgreementSigner.SignerCasesTest do
       expected =
         if limited?, do: Map.get(row, "expected_limited", row["expected"]), else: row["expected"]
 
-      expected = receipt_context_expectation(row["kind"], context, expected)
       result = sign(row["kind"], row["claims"], handle, context, options)
 
       assert outcome(result) == Map.take(expected, ["shape", "code"])
@@ -372,23 +371,6 @@ defmodule CharterAgreementSigner.SignerCasesTest do
       end
     end
   end
-
-  # Keep the published cases byte for byte. Bare receipt rows that reach
-  # preparation exercise the chain-only refusal in both signer ports.
-  defp receipt_context_expectation("receipt", %CharterRevision{}, %{
-         "snapshot_called" => true,
-         "shape" => shape
-       })
-       when shape != "invalid_key_handle" do
-    %{
-      "shape" => "refused",
-      "code" => "signing_refused",
-      "snapshot_called" => true,
-      "custody_called" => false
-    }
-  end
-
-  defp receipt_context_expectation(_kind, _context, expected), do: expected
 
   defp context(name) when name in ["ml-predecessor", "ml-wrong-predecessor"] do
     predecessors =
@@ -429,11 +411,6 @@ defmodule CharterAgreementSigner.SignerCasesTest do
       )
 
     facts
-  end
-
-  defp context(%{"type" => "revision", "text" => text}) do
-    {:ok, revision} = CAP.decode_charter_revision(text, Limits.default())
-    revision
   end
 
   defp context(%{"type" => "predecessor", "descriptors" => [compact]}) do

@@ -46,9 +46,14 @@ for emission pairs.
 
 ## Stop on refusals and custody failures
 
-Correct the claims or retained view when signing is refused. Check custody
-and the key snapshot when signing fails. Return only the documented
-[error reasons](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/reference/errors.md) across trust boundaries.
+Correct the claims or retained view when signing is refused. For a receipt
+naming an absent revision, handle `{:refused, :signing_refused}` when the
+view recognizes the charter and both roles from accepted revisions. With
+no accepted revision in the view, handle
+`{:invalid_input, :receipt_claims_mismatch}`.
+
+Check custody and the key snapshot when signing fails. Return only
+[documented error reasons](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/reference/errors.md) across trust boundaries.
 
 ```elixir
 # In your application's result handler, return the closed reason.

@@ -13,7 +13,7 @@ claims content.
 |---|---|---|
 | `:invalid_key_handle` | Missing or extra revision-9 possession handles, a malformed handle, a missing or crashing identity callback, a snapshot without a non-empty binary kid and binary key, or CAP's `:signing_key_invalid` for the selected algorithm. | Fix the handle or snapshot. |
 | `:signing_failed` | The custody callback rejected, crashed, returned an invalid signature shape or length, or signed with a key different from the snapshot. | Check custody and rotation handling. |
-| `{:refused, :signing_refused}` | CAP's R1-R3 checks found contradictory claims, equivocation, missing ancestry coverage, a termination inconsistent with the governing view, or a bare revision passed to receipt signing, or a receipt that names an absent or proposed revision. | Correct the claims or retained view. |
+| `{:refused, :signing_refused}` | CAP's R1-R3 checks found contradictory claims, equivocation, missing ancestry coverage, a termination inconsistent with the governing view, or a receipt context refusal described below. | Correct the claims or retained view. |
 | `{:refused, :signing_key_mismatch}` | No required descriptor key matches the snapshot kid, public key bytes and selected key algorithm in the holder's own context. | Align the handle with the descriptor for the signing role. |
 | `{:refused, :signer_outside_scope}` | The pinned descriptor's scope excludes the key for the role and artifact kind. Applies to acceptance, assignment acceptance, termination and receipt signing. | Select a key the pinned descriptor scopes for that role and kind. |
 | `:algorithm_unsupported_on_substrate` | The runtime cannot verify the artifact or a context artifact's required algorithm. | Use a runtime that supports the required algorithm. |
@@ -29,11 +29,16 @@ malformed. Descriptor signing accepts `:predecessor`, and revision 9 requires `:
 
 The snapshot check validates only its shape. CAP validates key shape for
 the selected algorithm and checks the holder's own descriptor membership.
-Receipt signing uses verified chain facts and checks the issuing party's
-descriptor key. A revision-9 descriptor checks each possession snapshot
-against the corresponding active declaration before signing its proof. CAS
-returns a compact only after every required signature and CAP's finish step
-succeed.
+Passing a bare revision or naming a matching proposal returns
+`{:refused, :signing_refused}`. An absent named revision returns the same
+refusal when accepted revisions in the view recognize the claimed charter
+and both roles. A view with no accepted revision cannot recognize those
+claims for an absent revision and returns
+`{:invalid_input, :receipt_claims_mismatch}`.
+
+A revision-9 descriptor checks each possession snapshot against the
+corresponding active declaration before signing its proof. CAS returns a
+compact only after every required signature and CAP's finish step succeed.
 
 Limits cover the whole set read, including counterparties' artifacts, and the final compact.
 Malformed context types and malformed fields inside retained facts return

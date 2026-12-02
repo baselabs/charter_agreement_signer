@@ -15,8 +15,9 @@ and this project adheres to
 
 ### Changed
 
-- Require Charter Agreement Protocol 2.x and verified chain facts for receipt
-  signing. Refuse receipts naming absent or proposed revisions.
+- Require Charter Agreement Protocol 2.x and verified chain facts with an
+  accepted named revision for receipt signing.
+- Update the packaged signer corpus for chain-based receipt signing.
 - Pass a CAP `SigningRequest` to custody's `sign/2` callback. The request
   carries the signing purpose, artifact kind, protocol revision, key ID,
   algorithm, and exact transcript.
