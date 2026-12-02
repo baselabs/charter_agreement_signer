@@ -7,10 +7,11 @@ defmodule CharterAgreementSigner.DocumentationTest do
   @root Path.expand("..", __DIR__)
   @quickstart Path.join(@root, "documentation/tutorials/getting-started.md")
 
-  test "the quickstart runs with real Ed25519 signatures and the wrong-key refusal" do
+  test "the README and quickstart run with real Ed25519 signatures" do
     [install | blocks] = cells(File.read!(@quickstart))
     assert install =~ ~s({:charter_agreement_signer, "~> 1.4.0"})
-    assert_roundtrip!(run!(blocks))
+    [_install | readme] = cells(File.read!(Path.join(@root, "README.md")))
+    assert_roundtrip!(run!(readme ++ blocks))
   end
 
   test "the Livebook has a current setup cell and executes from top to bottom" do

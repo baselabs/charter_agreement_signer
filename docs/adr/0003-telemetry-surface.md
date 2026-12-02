@@ -1,4 +1,12 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # 3. The telemetry surface: translated axis, sanctioned clock seam
+
+This record explains the event and measurement choices for maintainers
+changing signing telemetry.
 
 Date: 2026-08-26
 

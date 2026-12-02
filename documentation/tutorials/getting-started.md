@@ -1,8 +1,13 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Getting started
 
-Install the signer, create two demo key handles, sign descriptors and verify
-both with CAP alone. The code blocks below run in order in one `iex -S mix`
-session. No database or custody service is required for this demo.
+Follow this tutorial to create two demo key handles, sign descriptors, and
+verify both with CAP. Run the code blocks in order in one `iex -S mix`
+session.
 
 ## Install
 
@@ -12,9 +17,8 @@ def deps do
 end
 ```
 
-Run `mix deps.get`, then `iex -S mix`. Signer 1.4.x requires CAP `~> 1.3`.
-Elixir `~> 1.19` on OTP 28 or 29 is required; this Ed25519 example does not
-need ML-DSA support. See the README for the tested toolchains.
+Check [Compatibility](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/reference/compatibility.md), then run
+`mix deps.get` and open `iex -S mix`.
 
 ## Create demo handles
 
@@ -115,11 +119,9 @@ The result is `{:error, :signing_failed}`. No compact is returned.
 
 ## Continue with a complete charter
 
-- [Produce and verify](https://hexdocs.pm/charter_agreement_protocol/produce-and-verify.html)
-  forms a revision, dual acceptances and a governing view using both 1.0 packages.
 - [The lifecycle example](https://github.com/baselabs/charter_agreement_signer/tree/master/examples/charter_lifecycle)
   also signs a receipt and a termination. Its source includes tests.
-- [Custody recipes](../how-to/recipes.md) describe the adapter contract for a real HSM or KMS.
-- [Errors](../reference/errors.md) and [security](../topics/integration/security.md) explain refusals, limits and trust.
+- [Custody recipes](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/how-to/recipes.md) describe the adapter contract for a real HSM or KMS.
+- [Errors](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/reference/errors.md) and [security](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/topics/integration/security.md) explain refusals, limits and trust.
 - [The Livebook](https://github.com/baselabs/charter_agreement_signer/blob/master/examples/charter_signing_roundtrip.livemd)
   runs this same descriptor flow interactively.

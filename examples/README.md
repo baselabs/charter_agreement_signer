@@ -1,19 +1,19 @@
-# examples/README.md
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
 
-Two runnable references, neither shipped in the Hex package:
+# Signer examples
 
-- **`charter_lifecycle/`** — a complete bilateral charter in one mix project:
-  an issuer host and an acceptor host, each with its own (DEMO-ONLY)
-  custody, form a charter through the real signer — descriptors, genesis
-  revision, dual acceptances, a receipt, and a mutual termination — while a
-  CAP-only `Counterparty` module verifies every artifact exactly the way a
-  real counterparty would (never importing this repo's library). Its own CI
-  lane runs it on every push.
-- **`charter_signing_roundtrip.livemd`** — a Livebook walking the same
-  round-trip interactively, including the wrong-key rejection.
+Use these examples to exercise charter signing and verification with demo
+keys. The lifecycle project covers a whole charter. The Livebook walks
+through the descriptor check interactively.
 
-The lifecycle example uses no transport. CAP defines artifact wire formats,
-but leaves their delivery to the host; this repository adds no transport envelope (see
-`docs/adr/0004-no-invented-transport.md` in the repo root). The "exchange"
-between the two hosts is an explicit in-process boundary module — swap it
-for your transport without touching anything else.
+- [Charter lifecycle](charter_lifecycle/README.md) signs both parties'
+  descriptors, dual acceptances, a receipt, and a mutual termination.
+  The `Counterparty` module verifies the artifacts using CAP.
+- [Charter signing round-trip](charter_signing_roundtrip.livemd) signs and
+  verifies descriptors in Livebook and demonstrates wrong-key rejection.
+
+The lifecycle example uses an in-process exchange. Your application chooses
+how to deliver artifacts. See the [transport decision](../docs/adr/0004-no-invented-transport.md).

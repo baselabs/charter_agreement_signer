@@ -1,9 +1,13 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Sign telemetry
 
-Signer 1.4.0 emits a closed, value-free telemetry surface for its four signing
-entry points (`sign_descriptor/3`, `sign_receipt/4`, `sign_acceptance/4`,
-`sign_termination/4`). The library does NOT attach a handler; a fresh
-application sees nothing until it attaches one.
+Use this page to observe signing outcomes in your Elixir application. It
+lists the events and their closed metadata, and shows how to attach a
+handler. The application attaches any handler it needs.
 
 ## Events
 
@@ -12,20 +16,18 @@ application sees nothing until it attaches one.
 | `[:charter_agreement_signer, :sign, :start]` | `%{count: 1}` | `%{object: object}` |
 | `[:charter_agreement_signer, :sign, :stop]` | `%{duration: native_monotonic_delta}` | `%{object: object, result_class: result_class}` |
 
-`duration` is the monotonic time delta of the WHOLE signing span (entry point
-to closed-atom return), in `:erlang.monotonic_time/0` units; aggregate only,
-never per-callback timing (a per-custody-operation split would leak which
-HSM operation was slow or failing).
+`duration` measures the signing span in native monotonic time units.
+Each event covers the whole call. Measurements omit per-callback timings.
 
 ## The closed axes
 
-The object axis has one atom per signing entry point:
+Each signing call emits one of these object atoms:
 
 | Object | Entry point |
 |---|---|
 | `:descriptor` | `sign_descriptor/3` |
 | `:receipt` | `sign_receipt/4` |
-| `:acceptance` | `sign_acceptance/4` |
+| `:acceptance` | `sign_acceptance/4` and `sign_party_replacement/4` |
 | `:termination` | `sign_termination/4` |
 
 The result-class axis covers these closed span outcomes:
@@ -40,17 +42,8 @@ The result-class axis covers these closed span outcomes:
 | `:refused` | `{:error, {:refused, code}}` | claims contradict the supplied view (`signing_refused`), the snapshot key does not match (`signing_key_mismatch`), or the key falls outside its descriptor scope (`signer_outside_scope`) |
 | `:unsupported_substrate` | `{:error, :algorithm_unsupported_on_substrate}` | the runtime cannot verify the required algorithm |
 
-The axes are the single source of truth (`CharterAgreementSigner.Telemetry.objects/0`
-and `classes/0`); this section's tables are diffed against them by the test
-suite, in both directions; a value here that the module does not emit, or an
-axis member missing here, reds the build.
-
-Real signing calls exercise key mismatch and substrate classes. The
-capability-limited job exercises substrate failures on every signing kind.
-The finish failure class is tested at the public `sign_span/2` seam because
-CAP preparation plus the custody guard prevents a caller from producing
-that outcome under CAP's contract. Signing entry point return shapes are in
-[errors.md](../../reference/errors.md). The TypeScript signer has no telemetry surface.
+See [Errors](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/reference/errors.md) for the full signing return
+contract. These events come from the Elixir signer.
 
 ## Attaching
 
@@ -79,22 +72,13 @@ end
 
 ## The value-free invariant
 
-Metadata contains closed atoms only, with the keys shown above. It never contains key ids,
-thumbprints, message bytes, claims content, caller opts, or error values.
-Adding a value-carrying field to an emission is a named MISUSE of this
-surface, not an extension: the emitters are shape-validated and refuse
-anything outside the closed shapes with `{:error, :telemetry_invalid}`
-rather than emitting it.
+Metadata contains the closed atoms listed above. The emitters return
+`{:error, :telemetry_invalid}` for unsupported objects or classes. Never
+add key IDs, thumbprints, claims, signing bytes, or error values to the span.
 
-## A faulting handler detaches and reports the failure
+## Handler failures
 
-`:telemetry` 1.4 detaches any handler that raises, exits, or throws; one
-exception in your reporter takes the `:signing_failed` custody alarm with it
-and the surface goes quiet while every sign path keeps working. The detach
-is not silent, though: `:telemetry` re-reports every handler fault on the
-`[:telemetry, :handler, :failure]` event (metadata carries `:kind`, `:reason`,
-`:stacktrace`, and which `:event_name`/`:handler_id` faulted), so the
-operator move is to attach an alarm to THAT event instead of polling
-`list_handlers/1`. Keep handlers defensive regardless; the signer's own
-emissions carry no dispatch rescue by design (containment is `:telemetry`'s
-job, and the signature is never subordinated to telemetry).
+Telemetry detaches a handler that raises, exits, or throws. It reports the
+failure on `[:telemetry, :handler, :failure]`. Attach an alert to this event
+to detect when a signing handler stops reporting. Keep failure reports inside
+the application's observability boundary.

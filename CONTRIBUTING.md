@@ -1,95 +1,82 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Contributing
 
-Contributions must preserve the invariants the repository exists to hold: the
-dependency-direction wall (the library depends only on the public protocol
-package — never a runtime, never a transport), the atomic-snapshot key
-discipline, the closed-atom value-free error vocabulary, and the test-only
-status of `test/support/` (nothing there ships).
+Read this page before contributing to the signer or cutting a release. It
+covers the toolchain, qualification jobs, and release procedure.
 
 ## Toolchain
 
-The supported toolchain is enforced in code, before anything compiles: the
-tested Elixir 1.19.x and 1.20.x lines (mix.exs's `~> 1.19`; anything outside refuses
-with `Mix.ElixirVersionError`) on Erlang/OTP 28 or 29 (config/config.exs
-refuses any other OTP major). You cannot compile on a wrong toolchain by
-accident. `.tool-versions` pins the dev lane (asdf); CI covers three
-supported cells: Elixir 1.19.5 and 1.20.2 on OTP 28, and 1.20.3 on OTP 29.
-Lockstep: mix.exs's range, config/config.exs's supported-OTP set,
-`.tool-versions`, and CI's matrix move together in ONE commit; divergence
-between them is a defect.
+See [Compatibility](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/reference/compatibility.md) for the
+runtime requirements. Keep the Elixir range in `mix.exs`, the OTP majors in
+`config/config.exs`, and the matrix pins in `.tool-versions` aligned in the
+same commit. CI reads the pinned matrix from `.tool-versions`.
 
-Dependency currency is mechanical: `scripts/check_deps_current.exs` (wired
-into CI and `mix ci`) exits nonzero on any resolvable `mix hex.outdated`
-drift; anything deliberately below latest carries an inline reason in
-mix.exs. `mix hex.audit` and `mix deps.audit` run for both projects after every dependency move.
+The developer platforms are macOS and Linux. On Windows, use WSL2, clone
+inside the Linux filesystem, and follow the Linux setup. Qualification jobs
+run on Linux. The TypeScript checks also require Node (pinned in
+`.tool-versions`), Git, tar, and access to Hex, GitHub, and npm.
 
-## Before a pull request
+## Qualification
 
-Run the covering tests on the maintainers' build box, never on a workstation.
-A configured private checkout routes the covering Mix tasks there with the
-maintainers' remote-run tooling.
-Public repositories have no build-box checkout; their checks run in qualification
-CI at landing. Nothing compiles or tests on a workstation.
+Run the checks for this public repository in GitHub CI. The `mix ci` alias
+requires `MIX_ENV=test` so that test support compiles. CI runs formatting,
+warnings-as-errors compilation, Credo, Dialyzer, the tests, ExDoc with
+warnings as errors, dependency audits and currency, package census,
+consumer smoke, and archive reproducibility checks.
 
-Land the full commit through the maintainers' landing tool. Qualification includes
-formatting, warnings-as-errors compilation, Credo, tests, merged coverage, Dialyzer,
-docs, both dependency audits, package checks and the pinned TypeScript checks.
-The supported runtime matrix and real capability-limited lane are CI jobs.
-`MIX_ENV=test` is required so test support compiles. Follow
-[the maintainers' release process](CONTRIBUTING.md#release-process) for a version change.
+CI runs the standard and capability-limited signing lanes and merges their
+coverage exports before enforcing the 100.0% floor. The standard runtime
+supports ML-DSA. The limited runtime links against OpenSSL without ML-DSA
+support. The aggregate gate accepts the limited export via
+`CAS_LIMITED_COVERAGE`. For the `mix ci` alias, use `CAS_LIMITED_PATH`
+to point to the limited toolchain's executables.
 
-## Windows
+Keep dependency constraints and locks aligned. `scripts/check_deps_current.exs`
+checks for resolvable `mix hex.outdated` drift. Document deliberate pins
+in `mix.exs`. A CAP bump updates the requirement and locks in the same
+commit. Classify signing and verification changes against the protocol
+changelog before changing the dependency.
 
-The developer platforms are macOS and Linux. Windows developers use WSL2
-(clone inside the WSL filesystem, not under `/mnt/c`) and follow the Linux
-path with the same commands; no native-Windows developer path is maintained.
-CI runs on Linux only; macOS portability is a property of the developer
-setup, not a CI lane. The ML-DSA-65 mint test needs an OTP build linked against OpenSSL 3.5
-or newer on any platform (the same boundary as Ubuntu 24.04).
+### TypeScript and conformance
 
-## Commits
+The pinned [signer](https://github.com/baselabs/charter_agreement_signer/blob/master/priv/signer-source.json)
+and [verifier](https://github.com/baselabs/charter_agreement_signer/blob/master/priv/verifier-source.json)
+sources use detached checkouts under `_build/`. `mix typescript.sources`
+requires full Git history and checks that each pin stays on public `main`
+and advances along its first-parent history.
 
-Surgical pathspecs — `git commit -o <files>` or explicit paths, never `git
-add -A` (process state and tool directories must never ride in a commit).
-Single tree on `master`; no feature branches unless the maintainer asks.
-Never `git stash`.
+`mix typescript.sources --cached` uses previously fetched refs.
+`mix typescript.sources --check` checks detached heads and stamps.
+`mix typescript.check` builds the pinned verifier, runs its typecheck and
+tests, then installs that build into the signer checkout for its tests.
 
-Contributions are licensed under Apache-2.0, as section 5 of the license describes, and
-every commit carries a Developer Certificate of Origin sign-off (`git commit -s`). See
-IPR.md.
+The Elixir and TypeScript suites exercise the shared
+[signer cases](https://github.com/baselabs/charter_agreement_signer/blob/master/priv/conformance/README.md).
+Qualification checks callback counts and refusal codes, exact Ed25519
+compacts, and verified ML-DSA successes. It also verifies Ed25519 and
+ML-DSA-65 descriptors in both directions between the implementations.
 
-## Tests and gates
+## Changes and commits
 
-- New behavior ships red-first: write the test, watch it fail for the
-  intended reason, then make it green.
-- A new gate must be proven RED by a named mutation before it counts (plant
-  the contract violation, confirm the gate fires, restore). A gate that
-  cannot go red is a rubber stamp — the wrong-key gate in this repo carries
-  its own non-vacuity proof (the rogue signature is shown structurally
-  assemblable, so the guard is the only rejection point).
-- Behavior-CHANGING work greps the tests for the OLD contract before
-  changing it.
+Keep the dependency direction, atomic key snapshot, and closed errors intact.
+Keep test handles under `test/support/`. For a behavior change, write a test
+and confirm it fails on the old behavior. For a new check, demonstrate the
+violation it catches.
 
-## Protocol dependency bumps
+Update documentation with the API it describes. CI executes the quickstart,
+custody templates, telemetry example, and the Livebook. Keep the shipped
+examples aligned with the public API.
 
-A `charter_agreement_protocol` version bump is a deliberate, reviewed change
-— the wall test and the package census pin the shipped dependency set, and a
-bare `mix deps.update` reds the gates by design. Every bump moves the
-requirement + the lock in ONE commit, with the `lib/` delta classified
-against the protocol package's changelog (verdict-flipping changes are
-never absorbed silently).
-
-## Docs
-
-Docs for a capability ship in the same landing as the capability. The
-doc-currency tripwire (the dependency-direction test's documentation
-assertions) checks the shipped guides name the live API — if you rename an
-API, fix the docs in the same commit; the suite will tell you.
+Stage files by name. Sign off commits per the [contribution terms](https://github.com/baselabs/charter_agreement_signer/blob/master/IPR.md).
+Changes land on `master` after qualification.
 
 ## Release process
 
-The maintainers' release process separates qualification, landing and publication.
-A feature-branch push or version tag starts no qualification or publication.
+Qualify the release in CI, land the qualified commit, then dispatch publication.
 
 1. Prepare the version commit and stamp its changelog entry with the version and
    publication date. Keep the root, lifecycle and generated-consumer fixture locks
@@ -110,13 +97,31 @@ A feature-branch push or version tag starts no qualification or publication.
    package-scoped token when an archive needs uploading.
 5. After approval for a held release or docs upload, dispatch again with the same
    `release_commit` and pass the original CI run ID as `qualification_run`.
-   Read-back verifies both served archives against that qualification and requires
-   `release.json` to identify the dispatched commit. The workflow then generates the
-   SBOM from the verified commit and exports it with both archives and `SHA256SUMS`
-   in `release-assets`.
-6. The release operator compares the package archive with Hex's checksum and
-   creates the version tag and GitHub release on the commit named by the served
-   docs. Consumers verify the downloaded assets with `SHA256SUMS`.
+   Read-back requires the qualified package bytes and a readable docs
+   archive with `index.html` and `release.json`. The record names the
+   package, version, and a commit equal to the dispatched commit or an
+   ancestor. For an ancestor, the workflow requires matching SBOM inputs
+   (`mix.exs`, `mix.lock` and `scripts/build_release_sbom.sh`).
+
+   The workflow exports the SBOM for the served commit, both archives,
+   and `SHA256SUMS` in `release-assets`.
+6. Compare the package archive with Hex's checksum. Create the version tag
+   and GitHub release from `release-assets` on the commit named by the served
+   docs. The docs archive in that artifact is the archive read back from Hex.
+   Dispatch `pages.yml` on the default branch to deploy the static site.
+
+### Verify the published release
+
+Download the published assets and check their digests. Compare the package
+archive's SHA-256 with the checksum on its Hex version page.
+
+```sh
+gh release download "v<version>" --repo baselabs/charter_agreement_signer
+sha256sum -c SHA256SUMS
+```
+
+Verify the CycloneDX SBOM attestation against the package archive with
+`gh attestation verify <archive> --repo baselabs/charter_agreement_signer --predicate-type https://cyclonedx.org/bom`.
 
 ### Release source attestation
 
@@ -125,6 +130,7 @@ digest with a predicate containing the commit from `release.json`. It verifies
 the signed commit against the served record and attests the CycloneDX SBOM
 against the same package digest. The runner's own provenance describes the
 default-branch workflow revision.
+
 Download the bundle first because GitHub's attestation API does not filter on
 custom predicate types.
 
@@ -148,6 +154,3 @@ gh attestation verify "$archive" \
   jq -e --arg commit "$published_commit" \
     'any(.[]; .verificationResult.statement.predicate.release_commit == $commit)'
 ```
-
-The release operator separately dispatches `pages.yml` to deploy the static site from the default
-branch.

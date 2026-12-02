@@ -1,12 +1,22 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Changelog
 
-All notable changes to this project will be documented in this file.
+Use this changelog to review signer changes before you upgrade.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- Organize the signer guides by task and add one compatibility reference.
+  Publish the Markdown documentation and `llms.txt` alongside HTML.
 
 - Generate the release SBOM without pruning OTP applications from the code
   path, and generate it in landing CI so release tooling is checked before

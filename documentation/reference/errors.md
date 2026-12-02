@@ -1,8 +1,13 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Errors
 
-Errors are closed and value-free. They contain no key material, message
-bytes or claims content. Public functions return `{:error, reason}` with
-one of these reasons. This reference covers signer 1.4.0 with CAP 1.3.0.
+Use this reference to handle `{:error, reason}` from any signing function.
+Reasons contain closed atoms and omit key material, message bytes, and
+claims content.
 
 | Reason | Meaning | Caller action |
 |---|---|---|
@@ -40,7 +45,4 @@ CAP's `:signing_key_invalid` maps to `:invalid_key_handle`, and substrate errors
 to the top-level substrate reason. Every other preparation error is
 `{:invalid_input, code}`. Every finish error is `:verification_failed`.
 
-Within 1.x, removing or renaming an error shape or documented code requires
-a major release. Additive codes are documented in minor releases. Compatible
-fixes may correct malformed-input handling; record CAP's verification identity
-and read [Upgrading](../how-to/upgrading.md) when moving the dependency lock.
+See [Upgrading](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/how-to/upgrading.md) for versioning and migration guidance.

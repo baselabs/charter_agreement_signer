@@ -1,23 +1,21 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Recipes
 
-Four integration shapes: a network-HSM key handle, a KMS key-identity handle,
-a counterparty verifier, and a porting note for non-Elixir signers.
-The HSM/KMS adapters are integration templates: they compile against this
-package but require your configured client and a real custody service to run.
-Their callback contracts are specified below. For an executable in-memory
-demo with real Ed25519 signatures, start with [Getting started](../tutorials/getting-started.md).
+Use these recipes to connect an application to key custody, rotate a key,
+or handle artifacts from another party. The HSM and KMS templates require
+your own client and custody service. For an in-memory signing example, see
+[Getting started](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/tutorials/getting-started.md).
 
 ## Recipe: a network-HSM key handle
 
-Requires: nothing beyond this package (the HSM client is injected via config
-— your client module is the integration point).
-
-The handle's `sign/2` fronts a network HSM. The two properties that matter:
-the callback must return the closed `{:ok, binary} | {:error, term}`
-contract, and a TIMEOUT (a `GenServer.call` exit) must not escape — the
-signer's `safe_callback` catch-all maps an exited callback to a closed error
-rather than crashing your caller, so return errors explicitly whenever you
-can.
+Supply a client module for the network HSM. Return `{:ok, binary}` or
+`{:error, term}` from `sign/2`. If the callback exits, the signer returns
+`:signing_failed`. An exit in `key_identity/1` returns
+`:invalid_key_handle`.
 
 ```elixir
 defmodule MyApp.HsmHandle do
@@ -31,10 +29,8 @@ defmodule MyApp.HsmHandle do
   call returns {:ok, {kid, public_key}} from one atomic observation of the
   same immutable key version used for signing. It never exports private keys.
 
-  A client timeout (a GenServer.call exit) never crashes your caller — the
-  signer's safe_callback exit-catch contains it. WHERE it surfaces depends
-  on the callback: a sign/2 timeout maps to :signing_failed; a
-  key_identity/1 timeout maps to :invalid_key_handle.
+  The signer catches client exits. A sign/2 timeout maps to
+  :signing_failed, and a key_identity/1 timeout maps to :invalid_key_handle.
   """
 
   @behaviour CharterAgreementSigner
@@ -51,24 +47,16 @@ defmodule MyApp.HsmHandle do
     client().key_identity(hsm_key_ref)
   end
 
-  # The atomic-snapshot rule: kid AND public key from ONE consistent view of
-  # the HSM's key state. If your HSM can rotate between two lookups, resolve
-  # both inside the client's single call — a snapshot that splits across a
-  # rotation is exactly the race the rule exists to prevent (the signer's
-  # wrong-key guard catches the aftermath loudly, but loudly is still an
-  # outage).
+  # Resolve the key ID and public key from the same immutable key version.
   defp client, do: Application.fetch_env!(:my_app, :hsm_client)
 end
 ```
 
 ## Recipe: a KMS key-identity handle
 
-Requires: nothing beyond this package (the KMS adapter is injected the same
-way). The client implements `sign/2`, returning a raw signature or error,
-and `describe_signing_key/1`, returning `{:ok, %{kid: binary, public_key: binary}}`
-from one consistent snapshot of that immutable key version. Some KMSes expose
-the public key and key id through different calls than signing — keep all three behind ONE module
-and keep `key_identity/1` a single consistent observation.
+Supply a client that implements `sign/2` and `describe_signing_key/1`.
+The describe call returns `{:ok, %{kid: binary, public_key: binary}}`
+for the immutable key version the client signs with.
 
 ```elixir
 defmodule MyApp.KmsHandle do
@@ -89,7 +77,7 @@ defmodule MyApp.KmsHandle do
 
   @impl true
   def key_identity(kms_ref) do
-    # One describe call, both facts — never two.
+    # Resolve both values in one describe call.
     with {:ok, %{kid: kid, public_key: <<_::256>> = public}} <-
            client().describe_signing_key(kms_ref) do
       {:ok, {kid, public}}
@@ -108,13 +96,9 @@ defmodule MyApp.KmsHandle do
 end
 ```
 
-Note the wrong-size signature clause: this signer checks the signature's
-length against the selected algorithm's registry row — 64 bytes for
-`Ed25519`, 3309 for `ML-DSA-65` — and rejects a mismatch as
-`:signing_failed` after `sign/2` returns it; mapping the size check to your
-own error keeps the failure cause readable at the boundary. (The sample
-handle above is written for an Ed25519 key — a `binary-size(64)` clause and
-a 256-bit public key — so an ML-DSA-65 flow needs its own length clauses.)
+This template expects a 64-byte Ed25519 signature and a 32-byte Ed25519
+public key. Adjust both lengths if you use a different supported algorithm.
+A raw signature with the wrong length returns `:signing_failed`.
 
 ## Recipe: the counterparty verifier (no signer dependency)
 
@@ -124,9 +108,7 @@ The receiving side of any artifact this library signs depends only on CAP:
 defmodule MyApp.Counterparty do
   alias CharterAgreementProtocol, as: CAP
 
-  # Collapses to closed atoms at the boundary — never echo raw protocol
-  # errors or claims content outward (they are value-free BY CAP's design;
-  # keep them that way through your layers).
+  # Return closed atoms at the application boundary.
   def verify_acceptance(acceptance_compact, revision, issuer_descriptor_compact) do
     limits = CAP.Limits.default()
 
@@ -141,7 +123,22 @@ defmodule MyApp.Counterparty do
 end
 ```
 
-Full walkthrough: [consumer-integration.md](../topics/integration/consumer-integration.md).
+Full walkthrough: [consumer-integration.md](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/topics/integration/consumer-integration.md).
+
+## Rotate a descriptor key
+
+Use `sign_descriptor/3` with `"protocol_revision" => 8`
+for a committed descriptor or its successor. Compute the successor's complete
+active key commitment with CAP's `descriptor_next_key_commitment/2`
+and put it in the current descriptor's `next_key_commitment` field. To sign
+the successor, supply the current descriptor's verified facts in
+`:predecessor` and use a handle for one of its active signing keys.
+
+CAP checks the opening before the handle signs. A failed opening returns
+`descriptor_commitment_mismatch` as an invalid-input code. After signing,
+include the complete signed history in the unsigned distribution document.
+Encode the document with `CAP.encode_descriptor_publication/2`, then
+verify the bytes with `CAP.verify_descriptor_publication/2`.
 
 ## Recipe: inspect a signed receipt
 
@@ -153,35 +150,28 @@ to `CharterAgreementSigner.sign_receipt/4` with the holder's custody handle.
 Pass the returned compact, the raw artifact set, the tagged grant digest from
 your own retained reference (or `nil`), and the same limits to
 `CAP.inspect_receipt/4`. Use the five-argument form for a restricted profile.
+
 Inspection returns CAP's typed error when verification fails. A successful
 inspection contains independent `grant` and `agreement` comparisons. Read
 `provenance.scope_status` and `provenance.signer_thumbprint` for the issuer's
-scope evidence. You can encode the whole record with `JSON.encode!/1` and
+scope evidence.
+
+You can encode the whole record with `JSON.encode!/1` and
 reconstruct the receipt by joining its three signed segments with periods.
 Handle the exported inspection as receipt evidence.
 
 ## Porting note: a non-Elixir signer
 
-A signer in any language produces conformant artifacts by following CAP's
-specification alone: build the exact RFC 7515 signing input (protected
-header `{alg, kid, typ}` + canonical payload), sign it with the chosen
-emission algorithm's key, attach the raw signature at that algorithm's exact
-length. The binding rule rejects `(revision 1, "Ed25519")` and any name below
-its minimum revision. Legacy `"EdDSA"` artifacts remain verifiable. Three
-disciplines travel with the port:
+Follow CAP's specification when producing artifacts in another language.
+Build the RFC 7515 signing input from the protected header and canonical
+payload. Sign with the key for the selected algorithm and attach the raw
+signature at that algorithm's required length.
 
-1. The atomic kid+public-key snapshot, and the wrong-key verify-before-return
-   guard, are not Elixir conveniences — they are the failure modes the
-   custody boundary must not have (silent `{pub_A, sig_B}` successes).
-2. Use the protocol's producer emission pairs. Legacy claims, including receipts, mint with
-   (`"Ed25519"`, `protocol_revision` 2) or (`"ML-DSA-65"`,
-   `protocol_revision` 3). Revision-8 party descriptors, acceptances, and
-   termination notices may mint with either algorithm. An assignor's
-   replacement uses a marked acceptance.
-3. Gate the port against CAP's verifier corpus and CAS's 137-row
-   `priv/conformance/signer_cases.json`. Follow
-   [CAP conformance](https://hexdocs.pm/charter_agreement_protocol/conformance.html)
-   for byte-identical verifier reports. The signer rows also check callback
-   counts, pre-custody refusals, exact Ed25519 compacts and verified ML-DSA
-   successes. Keep prepare, wrong-key verification and finish as separate
-   obligations; canonical JSON agreement alone does not certify a signer.
+1. Resolve the key ID and public key from one atomic snapshot. Check each
+   signature against that public key before returning it.
+2. Use one of the
+   [supported emission pairs](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/topics/integration/consumer-integration.md#emission-pairs).
+3. Check the port against the [CAP verifier corpus](https://hexdocs.pm/charter_agreement_protocol/conformance.html)
+   and the [signer cases](https://github.com/baselabs/charter_agreement_signer/blob/master/priv/conformance/README.md).
+   The signer cases cover callback counts, pre-custody refusals, exact
+   Ed25519 compacts, and verified ML-DSA-65 successes.

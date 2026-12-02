@@ -1,19 +1,17 @@
 defmodule CharterAgreementSigner.Telemetry do
   @moduledoc """
-  The closed, value-free telemetry surface for the four signing entry points.
+  Emits closed, value-free telemetry events for signing calls.
 
-  The library emits events but does NOT attach a handler — a fresh application
-  sees nothing until it attaches one (`:telemetry.attach/4` or a
-  `Telemetry.Metrics` reporter; `documentation/topics/integration/telemetry.md` carries the runnable
-  example). What is emitted is deliberately tiny:
+  Attach handlers in your application. The [telemetry guide](https://github.com/baselabs/charter_agreement_signer/blob/master/documentation/topics/integration/telemetry.md)
+  shows how to subscribe. The signer emits two events:
 
-    * `[:charter_agreement_signer, :sign, :start]` —
-      measurements `%{count: 1}`, metadata `%{object: object}`.
-    * `[:charter_agreement_signer, :sign, :stop]` —
-      measurements `%{duration: native_monotonic_delta}`, metadata
+    * `[:charter_agreement_signer, :sign, :start]` with measurements
+      `%{count: 1}` and metadata `%{object: object}`.
+    * `[:charter_agreement_signer, :sign, :stop]` with measurements
+      `%{duration: native_monotonic_delta}` and metadata
       `%{object: object, result_class: class}`.
 
-  ## The translated axis (why this is not a copy of the BARA surface)
+  ## Result classes
 
   The class axis has seven classes: `:ok`, `:invalid_input` (every
   `{:invalid_input, code}` collapses to the class; the code never rides
@@ -59,7 +57,7 @@ defmodule CharterAgreementSigner.Telemetry do
     :unsupported_substrate
   ]
 
-  @doc "The closed object axis (one atom per signing entry point)."
+  @doc "The closed object axis (one atom per signed artifact kind)."
   @spec objects() :: [atom()]
   def objects, do: @objects
 

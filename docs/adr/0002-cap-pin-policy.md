@@ -1,4 +1,12 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # 2. The CAP dependency pin: three-part, double-pinned, deliberate
+
+This record explains the protocol dependency policy for maintainers choosing
+a CAP release.
 
 Date: 2026-08-26
 

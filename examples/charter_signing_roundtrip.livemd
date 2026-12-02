@@ -1,5 +1,10 @@
 # Charter signing round-trip
 
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 Run cells top to bottom: two parties publish signed descriptors through
 `charter_agreement_signer`, verify them with the protocol package alone, and
 watch the wrong-key rejection fire. The custodies are seeded in-process
@@ -101,4 +106,4 @@ rogue = put_elem(issuer, 2, priv_b)
 
 Open `examples/charter_lifecycle` for the complete bilateral flow (genesis
 revision, dual acceptances, receipt and termination), and the library's
-`documentation/tutorials/getting-started.md` for the host-integration path.
+[Getting started](../documentation/tutorials/getting-started.md) for the application integration steps.

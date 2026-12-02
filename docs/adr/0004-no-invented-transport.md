@@ -1,4 +1,12 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # 4. No invented transport: the in-process bilateral example topology
+
+This record explains the in-process exchange for maintainers working on the
+lifecycle example.
 
 Date: 2026-08-26
 

@@ -1,4 +1,12 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # 5. The closed error vocabulary and the CAP-code mapping
+
+This record explains the error mapping for maintainers changing signing
+failures.
 
 Date: 2026-08-26
 

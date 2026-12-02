@@ -1,4 +1,12 @@
+<!--
+SPDX-FileCopyrightText: 2026 BaseLabs Holdings LLC
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # 1. The signer's security posture: wall, snapshot, guard, post-sign verify
+
+This record explains the signing and custody checks for maintainers
+reviewing the security boundary.
 
 Date: 2026-08-26
 
