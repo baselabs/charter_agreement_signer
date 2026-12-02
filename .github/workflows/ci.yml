@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       GATE_CLASS: edit-computable
-    timeout-minutes: 90 # no green run yet
+    timeout-minutes: 5 # Run 46986156900: slowest green 77s, no cache; under 2.5 minutes, so the 5-minute floor.
     outputs:
       beam_matrix: ${{ steps.matrix.outputs.beam_matrix }}
     steps:
@@ -110,7 +110,7 @@ jobs:
   build:
     needs: gate
     name: Build for signer proofs (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
-    timeout-minutes: 90 # no green run yet
+    timeout-minutes: 8 # Run 46986156900: slowest green 3m47s (Elixir 1.20.2), no cache; doubled, rounded up.
     # ML-DSA needs the linked OpenSSL >= 3.5 provided by Ubuntu 26.04.
     runs-on: ubuntu-26.04
     # At most 12 hosted jobs at once: three standard tests, three quality
@@ -181,7 +181,7 @@ jobs:
   standard-test:
     needs: [gate, build]
     name: Signer tests (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
-    timeout-minutes: 90 # no green run yet
+    timeout-minutes: 5 # Run 46986156900: slowest green 59s, no cache; under 2.5 minutes, so the 5-minute floor.
     runs-on: ubuntu-26.04
     strategy: *standard_matrix
     env:
@@ -223,7 +223,7 @@ jobs:
     needs: [gate, build]
     name: Analysis and archive proofs (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
     # Dialyzer runs in parallel with the coverage producers.
-    timeout-minutes: 90 # no green run yet
+    timeout-minutes: 9 # Run 46986156900: slowest green 31s, a PLT cache hit; cold figure: the PLT build took 3m38s in run 37479165025; 4m09s doubled, rounded up. Re-measure on the first cold green run.
     runs-on: ubuntu-26.04
     strategy: *standard_matrix
     env:
@@ -536,7 +536,7 @@ jobs:
     name: Assert the release SBOM
     needs: hex-qualification
     runs-on: ubuntu-24.04
-    timeout-minutes: 90 # no green run yet
+    timeout-minutes: 5 # Run 46986156900: slowest green 6s, no cache; under 2.5 minutes, so the 5-minute floor.
     steps:
       - name: Download the generated SBOM
         uses: *download_artifact
