@@ -271,6 +271,7 @@ defmodule CharterAgreementSigner.DescriptorPossessionTest do
 
     [first, _second] = data.claims["verification_keys"]
     claims = %{data.claims | "verification_keys" => [first, declaration]}
+
     possession_handles = %{
       kid => {MLDSA87Key, {kid, public, private}},
       "first" => observed(data.first)

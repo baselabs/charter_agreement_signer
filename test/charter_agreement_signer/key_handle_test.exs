@@ -51,6 +51,7 @@ defmodule CharterAgreementSigner.KeyHandleTest do
 
   defmodule ShortSignature do
     def key_identity(_handle), do: {:ok, {"key-001", RealKey.public_key()}}
+
     def sign(%SigningRequest{transcript: message}, :long),
       do: {:ok, RealKey.sign(message) <> <<0>>}
 

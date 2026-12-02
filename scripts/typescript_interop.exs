@@ -19,6 +19,7 @@ defmodule CharterAgreementSigner.TypeScriptInterop do
           row = Enum.find(table["cases"], &(&1["id"] == id))
           key = Map.fetch!(table["keys"], row["key"])
           claims = row["claims"]
+
           claims =
             if revision == :possession, do: %{claims | "protocol_revision" => 9}, else: claims
 
