@@ -78,7 +78,7 @@ defmodule CharterAgreementSigner.MixProject do
         "cmd go run github.com/rhysd/actionlint/cmd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca",
         "cmd go run github.com/zricethezav/gitleaks/v8@83d9cd684c87d95d656c1458ef04895a7f1cbd8e git --config .gitleaks.toml --redact --no-banner"
       ],
-      ci: ["gate", "cmd mix test --trace"]
+      ci: ["cmd python3 scripts/covering_parity.py check", "gate", "cmd mix test --trace"]
     ]
   end
 

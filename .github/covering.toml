@@ -1,5 +1,8 @@
 # mix ci runs the same gate before the selected ExUnit tests.
-gate = [{ run = "mix gate", env = { MIX_ENV = "test" } }]
+gate = [
+  "python3 scripts/covering_parity.py check",
+  { run = "mix gate", env = { MIX_ENV = "test" } },
+]
 
 setup = [
   "actions/checkout",
@@ -9,12 +12,13 @@ setup = [
 ]
 
 [[ignore_env]]
-name = "GATE_CLASS"
-reason = "Classifies the qualification job. The gate commands do not read it."
-
-[[ignore_env]]
 name = "MIX_OS_CONCURRENCY_LOCK"
 reason = "Works around a lock handoff between sequential Mix processes on the hosted runner."
+
+[[ci_only]]
+job = "gate"
+step = "Install the workflow parser on hosted runners when needed"
+reason = "Installs an Ubuntu system package on a hosted runner if its system Python lacks PyYAML."
 
 [[ci_only]]
 job = "gate"
