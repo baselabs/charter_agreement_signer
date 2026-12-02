@@ -68,19 +68,11 @@ jobs:
           print("beam_matrix=" + json.dumps({"include": list(reversed(lanes))}, separators=(",", ":")))
           PYTHON
 
-      - name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
         with:
-          install-hex: false
-          elixir-version: ${{ steps.versions.outputs.elixir }}
-          otp-version: ${{ steps.versions.outputs.otp }}
-          version-type: strict
-
-      - name: Refuse BEAM runtime drift
-        env:
-          EXPECTED_ELIXIR: ${{ steps.versions.outputs.elixir }}
-          EXPECTED_OTP: ${{ steps.versions.outputs.otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
+          elixir: ${{ steps.versions.outputs.elixir }}
+          otp: ${{ steps.versions.outputs.otp }}
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -93,14 +85,8 @@ jobs:
           EXPECTED_GO: ${{ steps.versions.outputs.golang }}
         run: scripts/toolchain.sh --installed "golang=$EXPECTED_GO"
 
-      - &hex
-        name: Install the Hex client pinned by the release action
-        working-directory: ${{ runner.temp }}
-        run: |
-          version="$(curl -fsSL 'https://raw.githubusercontent.com/baselabs/.github/654fcd0ef63daf8e3f79dfeb4ca900adffd0d4e2/.github/actions/hex-publish/hex-version')"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test ! -e mix.exs
-          mix local.hex "$version" --force
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
 
       - name: Check formatting, declarations, dependencies, workflows and history
         env:
@@ -111,7 +97,7 @@ jobs:
         run: tar -czf "$RUNNER_TEMP/dependencies.tar.gz" deps examples/charter_lifecycle/deps
 
       - name: Pass checked dependency sources to the builds
-        uses: &upload_artifact actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: checked-dependencies
           path: ${{ runner.temp }}/dependencies.tar.gz
@@ -126,52 +112,33 @@ jobs:
     runs-on: ubuntu-26.04
     # At most 12 hosted jobs at once: three standard tests, three quality
     # lanes, three examples, TypeScript, the limited lane, and Hex or its SBOM check.
-    strategy: &standard_matrix
+    strategy:
       fail-fast: false
       max-parallel: 3
       matrix: ${{ fromJSON(needs.gate.outputs.beam_matrix) }}
     env:
       MIX_ENV: test
     steps:
-      - &checkout
-        name: Check out source
+      - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - &read_runtime
-        name: Read runtime versions
+      - name: Read runtime versions
         run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
         id: toolchain
 
-      - &matrix_beam
-        name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
         with:
-          install-hex: false
-          elixir-version: ${{ matrix.elixir }}
-          otp-version: ${{ matrix.otp }}
-          version-type: strict
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
 
-      - &matrix_drift
-        name: Refuse BEAM runtime drift
-        env:
-          EXPECTED_ELIXIR: ${{ matrix.elixir }}
-          EXPECTED_OTP: ${{ matrix.otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
 
-      - *hex
-
-      - &download_dependencies
-        name: Download checked dependency sources
-        uses: &download_artifact actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: checked-dependencies
-          path: ${{ runner.temp }}
-
-      - &restore_dependencies
-        name: Restore checked dependency sources
-        run: tar -xzf "$RUNNER_TEMP/dependencies.tar.gz" deps
+      - name: Restore checked dependency sources
+        uses: ./.github/actions/restore-checked-dependencies
 
       - name: Compile signer and test support
         run: |
@@ -182,7 +149,7 @@ jobs:
         run: tar -czf "$RUNNER_TEMP/build.tar.gz" deps _build/test
 
       - name: Pass the lane build to the proofs
-        uses: *upload_artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: signer-build-${{ matrix.elixir }}-${{ matrix.otp }}
           path: ${{ runner.temp }}/build.tar.gz
@@ -194,28 +161,34 @@ jobs:
     name: Signer tests (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
     timeout-minutes: 5 # Run 46986156900: slowest green 59s, no cache; under 2.5 minutes, so the 5-minute floor.
     runs-on: ubuntu-26.04
-    strategy: *standard_matrix
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.gate.outputs.beam_matrix) }}
     env:
       MIX_ENV: test
     outputs:
       beam_matrix: ${{ needs.gate.outputs.beam_matrix }}
     steps:
-      - *checkout
-      - *read_runtime
-      - *matrix_beam
-      - *matrix_drift
-      - *hex
-
-      - &download_build
-        name: Download the lane build
-        uses: *download_artifact
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: signer-build-${{ matrix.elixir }}-${{ matrix.otp }}
-          path: ${{ runner.temp }}
+          persist-credentials: false
+      - name: Read runtime versions
+        run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
+        id: toolchain
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
+        with:
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
 
-      - &restore_build
-        name: Restore the lane build
-        run: tar -xzf "$RUNNER_TEMP/build.tar.gz"
+      - name: Restore the lane build
+        uses: ./.github/actions/restore-lane-build
+        with:
+          artifact: signer-build-${{ matrix.elixir }}-${{ matrix.otp }}
 
       - name: Test and export standard coverage
         env:
@@ -223,7 +196,7 @@ jobs:
         run: mix test --no-compile --trace --cover --export-coverage "$LANE"
 
       - name: Save standard coverage
-        uses: *upload_artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-standard-${{ matrix.elixir_release }}-${{ matrix.otp }}
           path: cover/standard-${{ matrix.elixir_release }}-${{ matrix.otp }}.coverdata
@@ -236,17 +209,31 @@ jobs:
     # Dialyzer runs in parallel with the coverage producers.
     timeout-minutes: 9 # Run 46986156900: slowest green 31s, a PLT cache hit; cold figure: the PLT build took 3m38s in run 37479165025; 4m09s doubled, rounded up. Re-measure on the first cold green run.
     runs-on: ubuntu-26.04
-    strategy: *standard_matrix
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.gate.outputs.beam_matrix) }}
     env:
       MIX_ENV: test
     steps:
-      - *checkout
-      - *read_runtime
-      - *matrix_beam
-      - *matrix_drift
-      - *hex
-      - *download_build
-      - *restore_build
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read runtime versions
+        run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
+        id: toolchain
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
+        with:
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
+      - name: Restore the lane build
+        uses: ./.github/actions/restore-lane-build
+        with:
+          artifact: signer-build-${{ matrix.elixir }}-${{ matrix.otp }}
 
       # dialyzer's PLTs (_build/plts, mix.exs). Qualification only restores:
       # cache-warmer.yml saves them from the default branch, the one ref whose
@@ -273,7 +260,10 @@ jobs:
     timeout-minutes: 5 # Run 36070516657: slowest green 65s; 5-minute floor.
     name: examples/charter_lifecycle (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
     runs-on: ubuntu-26.04
-    strategy: *standard_matrix
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.gate.outputs.beam_matrix) }}
 
     env:
       MIX_ENV: test
@@ -284,24 +274,23 @@ jobs:
         working-directory: examples/charter_lifecycle
 
     steps:
-      - *checkout
-      - name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          install-hex: false
-          elixir-version: ${{ matrix.elixir }}
-          otp-version: ${{ matrix.otp }}
-          version-type: strict
+          persist-credentials: false
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
+        with:
+          elixir: ${{ matrix.elixir }}
+          otp: ${{ matrix.otp }}
 
-      - name: Refuse BEAM runtime drift
-        working-directory: ${{ github.workspace }}
-        env:
-          EXPECTED_ELIXIR: ${{ matrix.elixir }}
-          EXPECTED_OTP: ${{ matrix.otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
-
-      - *hex
-      - *download_dependencies
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
+      - name: Download checked dependency sources
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: checked-dependencies
+          path: ${{ runner.temp }}
       - name: Restore the checked example sources
         working-directory: ${{ github.workspace }}
         run: tar -xzf "$RUNNER_TEMP/dependencies.tar.gz" examples/charter_lifecycle/deps
@@ -335,27 +324,14 @@ jobs:
         id: toolchain
         run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
 
-      - name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
         with:
-          install-hex: false
-          elixir-version: ${{ steps.toolchain.outputs.elixir }}
-          otp-version: ${{ steps.toolchain.outputs.otp }}
-          version-type: strict
-
-      - name: Refuse BEAM runtime drift
-        env:
-          EXPECTED_ELIXIR: ${{ steps.toolchain.outputs.elixir }}
-          EXPECTED_OTP: ${{ steps.toolchain.outputs.otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
+          elixir: ${{ steps.toolchain.outputs.elixir }}
+          otp: ${{ steps.toolchain.outputs.otp }}
 
       - name: Install the Hex client pinned by the release action
-        working-directory: ${{ runner.temp }}
-        run: |
-          version="$(curl -fsSL 'https://raw.githubusercontent.com/baselabs/.github/654fcd0ef63daf8e3f79dfeb4ca900adffd0d4e2/.github/actions/hex-publish/hex-version')"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test ! -e mix.exs
-          mix local.hex "$version" --force
+        uses: ./.github/actions/install-hex
 
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -367,8 +343,8 @@ jobs:
           EXPECTED_NODE: ${{ steps.toolchain.outputs.nodejs }}
         run: scripts/toolchain.sh --installed "nodejs=$EXPECTED_NODE"
 
-      - *download_dependencies
-      - *restore_dependencies
+      - name: Restore checked dependency sources
+        uses: ./.github/actions/restore-checked-dependencies
 
       - name: Materialize pinned public sources
         run: mix typescript.sources
@@ -392,30 +368,17 @@ jobs:
         id: toolchain
         run: scripts/toolchain.sh ci/capability-limited/.tool-versions >> "$GITHUB_OUTPUT"
 
-      - name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
         with:
-          install-hex: false
-          elixir-version: ${{ steps.toolchain.outputs.elixir }}
-          otp-version: ${{ steps.toolchain.outputs.otp }}
-          version-type: strict
-
-      - name: Refuse BEAM runtime drift
-        env:
-          EXPECTED_ELIXIR: ${{ steps.toolchain.outputs.elixir }}
-          EXPECTED_OTP: ${{ steps.toolchain.outputs.otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
+          elixir: ${{ steps.toolchain.outputs.elixir }}
+          otp: ${{ steps.toolchain.outputs.otp }}
 
       - name: Install the Hex client pinned by the release action
-        working-directory: ${{ runner.temp }}
-        run: |
-          version="$(curl -fsSL 'https://raw.githubusercontent.com/baselabs/.github/654fcd0ef63daf8e3f79dfeb4ca900adffd0d4e2/.github/actions/hex-publish/hex-version')"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test ! -e mix.exs
-          mix local.hex "$version" --force
+        uses: ./.github/actions/install-hex
 
-      - *download_dependencies
-      - *restore_dependencies
+      - name: Restore checked dependency sources
+        uses: ./.github/actions/restore-checked-dependencies
 
       - name: Assert ML-DSA is unverifiable on this lane
         run: mix run --no-start scripts/assert_limited_substrate.exs
@@ -424,7 +387,7 @@ jobs:
         run: mix test --trace --exclude requires_mldsa_substrate --cover --export-coverage limited
 
       - name: Save limited coverage
-        uses: *upload_artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-limited
           path: cover/limited.coverdata
@@ -439,35 +402,34 @@ jobs:
     env:
       MIX_ENV: test
     steps:
-      - *checkout
-      - *read_runtime
-
-      - name: Set up BEAM
-        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          install-hex: false
-          elixir-version: ${{ steps.toolchain.outputs.elixir }}
-          otp-version: ${{ steps.toolchain.outputs.otp }}
-          version-type: strict
+          persist-credentials: false
+      - name: Read runtime versions
+        run: scripts/toolchain.sh .tool-versions >> "$GITHUB_OUTPUT"
+        id: toolchain
 
-      - name: Refuse BEAM runtime drift
-        env:
-          EXPECTED_ELIXIR: ${{ steps.toolchain.outputs.elixir }}
-          EXPECTED_OTP: ${{ steps.toolchain.outputs.otp }}
-        run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"
+      - name: Set up and verify BEAM
+        uses: ./.github/actions/setup-beam
+        with:
+          elixir: ${{ steps.toolchain.outputs.elixir }}
+          otp: ${{ steps.toolchain.outputs.otp }}
 
-      - *hex
+      - name: Install the Hex client pinned by the release action
+        uses: ./.github/actions/install-hex
 
       - name: Download the pinned standard build
-        uses: *download_artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: signer-build-${{ steps.toolchain.outputs.elixir }}-${{ steps.toolchain.outputs.otp }}
           path: ${{ runner.temp }}
 
-      - *restore_build
+      - name: Restore the lane build
+        run: tar -xzf "$RUNNER_TEMP/build.tar.gz"
 
       - name: Load coverage from the standard and limited lanes
-        uses: *download_artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: coverage-*
           merge-multiple: true
@@ -536,7 +498,7 @@ jobs:
           mv release-assets/release.cdx.json "$RUNNER_TEMP/release.cdx.json"
 
       - name: Pass the SBOM to its assertion
-        uses: *upload_artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-sbom
           path: ${{ runner.temp }}/release.cdx.json
@@ -550,7 +512,7 @@ jobs:
     timeout-minutes: 5 # Run 46986156900: slowest green 6s, no cache; under 2.5 minutes, so the 5-minute floor.
     steps:
       - name: Download the generated SBOM
-        uses: *download_artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-sbom
 

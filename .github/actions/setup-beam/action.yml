@@ -1,0 +1,26 @@
+name: Set up and verify BEAM
+description: Install Elixir and Erlang/OTP and verify both match the declared runtimes.
+inputs:
+  elixir:
+    description: Elixir version from the declared toolchain.
+    required: true
+  otp:
+    description: Erlang/OTP version from the declared toolchain.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Set up BEAM
+      uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      with:
+        install-hex: false
+        elixir-version: ${{ inputs.elixir }}
+        otp-version: ${{ inputs.otp }}
+        version-type: strict
+    - name: Refuse BEAM runtime drift
+      env:
+        EXPECTED_ELIXIR: ${{ inputs.elixir }}
+        EXPECTED_OTP: ${{ inputs.otp }}
+      working-directory: ${{ github.workspace }}
+      shell: bash
+      run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"

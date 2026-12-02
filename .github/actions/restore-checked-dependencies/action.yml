@@ -1,0 +1,13 @@
+name: Restore checked dependency sources
+description: Download and unpack the dependency sources checked by the gate job.
+runs:
+  using: composite
+  steps:
+    - name: Download checked dependency sources
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: checked-dependencies
+        path: ${{ runner.temp }}
+    - name: Restore checked dependency sources
+      shell: bash
+      run: tar -xzf "$RUNNER_TEMP/dependencies.tar.gz" deps

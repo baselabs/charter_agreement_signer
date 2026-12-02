@@ -4,6 +4,7 @@ gate = [
   { run = "mix gate", env = { MIX_ENV = "test" } },
 ]
 
+# Includes external actions called by the gate's local composite actions.
 setup = [
   "actions/checkout",
   "erlef/setup-beam",
