@@ -26,6 +26,8 @@ defmodule CharterAgreementSigner.Keys.RawKey do
 
   @behaviour CharterAgreementSigner
 
+  alias CharterAgreementProtocol.SigningRequest
+
   @subgroup_order 2 ** 252 + 27_742_317_777_372_353_535_851_937_790_883_648_493
 
   def generate(kid, seed) when is_binary(kid) do
@@ -34,16 +36,16 @@ defmodule CharterAgreementSigner.Keys.RawKey do
   end
 
   @impl true
-  def sign(message, {_kid, public, {:mixed_order, seed}}) when is_binary(message) do
+  def sign(%SigningRequest{transcript: message}, {_kid, public, {:mixed_order, seed}}) do
     <<_scalar::binary-size(32), prefix::binary-size(32)>> = :crypto.hash(:sha512, seed)
     {:ok, mixed_signature(message, public, private_scalar(seed), prefix, 0)}
   end
 
-  def sign(message, {_kid, _public, private}) when is_binary(message) do
+  def sign(%SigningRequest{transcript: message}, {_kid, _public, private}) do
     {:ok, :crypto.sign(:eddsa, :none, message, [private, :ed25519])}
   end
 
-  def sign(_message, _handle), do: {:error, :invalid_handle}
+  def sign(_request, _handle), do: {:error, :invalid_handle}
 
   # The mixed public point is aB + T, with T of order two. An even challenge
   # cancels T, so the real signature satisfies SB = R + kA without cofactoring.
@@ -106,14 +108,16 @@ defmodule CharterAgreementSigner.Keys.RogueKey do
 
   @behaviour CharterAgreementSigner
 
+  alias CharterAgreementProtocol.SigningRequest
+
   alias CharterAgreementSigner.Keys.RawKey
 
   @impl true
-  def sign(message, {_kid, _advertised_public, rogue_private}) when is_binary(message) do
+  def sign(%SigningRequest{transcript: message}, {_kid, _advertised_public, rogue_private}) do
     {:ok, :crypto.sign(:eddsa, :none, message, [rogue_private, :ed25519])}
   end
 
-  def sign(_message, _handle), do: {:error, :invalid_handle}
+  def sign(_request, _handle), do: {:error, :invalid_handle}
 
   @impl true
   def key_identity({kid, advertised_public, _rogue_private})
@@ -144,17 +148,19 @@ defmodule CharterAgreementSigner.Keys.RawMLDSA65 do
 
   @behaviour CharterAgreementSigner
 
+  alias CharterAgreementProtocol.SigningRequest
+
   def generate(kid) do
     {public, private} = :crypto.generate_key(:mldsa65, [])
     {kid, public, private}
   end
 
   @impl true
-  def sign(message, {_kid, _public, private}) when is_binary(message) do
+  def sign(%SigningRequest{transcript: message}, {_kid, _public, private}) do
     {:ok, :crypto.sign(:mldsa65, :none, message, private)}
   end
 
-  def sign(_message, _handle), do: {:error, :invalid_handle}
+  def sign(_request, _handle), do: {:error, :invalid_handle}
 
   @impl true
   def key_identity({kid, public, _private}) when is_binary(kid) and is_binary(public) do

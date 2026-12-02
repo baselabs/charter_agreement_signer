@@ -1,9 +1,6 @@
 defmodule CharterAgreementSigner.AlgorithmTest do
   use ExUnit.Case, async: false
 
-  alias CharterAgreementProtocol, as: CAP
-  alias CharterAgreementProtocol.Limits
-
   alias CharterAgreementSigner.{
     AcceptanceFixture,
     ChainFixture,
@@ -37,7 +34,7 @@ defmodule CharterAgreementSigner.AlgorithmTest do
         []
       )
 
-    {:ok, revision} = CAP.decode_charter_revision(setup.genesis.bytes, Limits.default())
+    {:ok, chain} = ChainFixture.accepted_chain(setup)
 
     calls = [
       fn opts ->
@@ -61,7 +58,7 @@ defmodule CharterAgreementSigner.AlgorithmTest do
       end,
       fn opts ->
         claims = ChainFixture.mint(ReceiptFixture.claims(setup.genesis))
-        CharterAgreementSigner.sign_receipt(claims, handle, revision, opts)
+        CharterAgreementSigner.sign_receipt(claims, handle, chain, opts)
       end
     ]
 
@@ -86,7 +83,6 @@ defmodule CharterAgreementSigner.AlgorithmTest do
           "",
           "EdDSA",
           "ML-DSA-44",
-          "ML-DSA-87",
           :Ed25519,
           false,
           true,

@@ -13,7 +13,7 @@ session.
 
 ```elixir
 def deps do
-  [{:charter_agreement_signer, "~> 1.4.0"}]
+  [{:charter_agreement_signer, "~> 2.0"}]
 end
 ```
 
@@ -39,7 +39,7 @@ defmodule Demo.Keys do
   end
 
   @impl true
-  def sign(message, {_kid, _pub, priv}) when is_binary(message),
+  def sign(%CharterAgreementProtocol.SigningRequest{transcript: message}, {_kid, _pub, priv}),
     do: {:ok, :crypto.sign(:eddsa, :none, message, [priv, :ed25519])}
 
   def sign(_, _), do: {:error, :invalid_handle}

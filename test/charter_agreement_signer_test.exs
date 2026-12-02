@@ -63,7 +63,7 @@ defmodule CharterAgreementSignerTest do
     assert facts.descriptor.protocol_revision == 3
     assert header_kid(compact) == "mldsa-key-001"
 
-    assert {:error, {:invalid_input, :algorithm_unsupported}} =
+    assert {:error, :invalid_key_handle} =
              CharterAgreementSigner.sign_descriptor(claims, handle, %{algorithm: "ML-DSA-87"})
 
     # CAP checks the snapshot against the selected key algorithm.
@@ -117,15 +117,43 @@ defmodule CharterAgreementSignerTest do
     assert {:ok, _facts} = CAP.verify_termination(compact, revision, chain, Limits.default())
   end
 
-  test "sign_receipt round-trips through CAP verify against the revision context" do
+  test "sign_receipt round-trips against an accepted revision in chain facts" do
     setup = ChainFixture.base()
-    {:ok, revision} = CAP.decode_charter_revision(setup.genesis.bytes, Limits.default())
+    {:ok, chain} = ChainFixture.accepted_chain(setup)
     claims = ChainFixture.mint(ReceiptFixture.claims(setup.genesis))
 
     assert {:ok, %{receipt: compact}} =
-             CharterAgreementSigner.sign_receipt(claims, {RawKey, setup.issuer_handle}, revision)
+             CharterAgreementSigner.sign_receipt(claims, {RawKey, setup.issuer_handle}, chain)
 
-    assert {:ok, _facts} = CAP.verify_receipt(compact, revision, Limits.default())
+    assert {:ok, %{named_revision: :accepted, view_fork: :none} = facts} =
+             CAP.verify_receipt(compact, chain, Limits.default())
+
+    assert {:ok, receipt} = CAP.decode_receipt(compact, Limits.default())
+    assert facts.envelope_digest == CAP.CompactJws.envelope_digest(receipt.envelope)
+  end
+
+  @tag :requires_mldsa_substrate
+  test "ML-DSA receipt signs against an active key in an accepted chain" do
+    {kid, public, _private} = key = RawMLDSA65.generate("issuer-ml-key")
+
+    declaration = %{
+      "key_id" => kid,
+      "algorithm" => "ML-DSA-65",
+      "public_key" => Base.url_encode64(public, padding: false),
+      "status" => "active"
+    }
+
+    setup = ChainFixture.base([declaration])
+    {:ok, chain} = ChainFixture.accepted_chain(setup)
+    claims = ReceiptFixture.claims(setup.genesis, %{"protocol_revision" => 3})
+
+    assert {:ok, %{receipt: compact}} =
+             CharterAgreementSigner.sign_receipt(claims, {RawMLDSA65, key}, chain,
+               algorithm: "ML-DSA-65"
+             )
+
+    assert {:ok, %{named_revision: :accepted, signing_key_id: ^kid}} =
+             CAP.verify_receipt(compact, chain, Limits.default())
   end
 
   test "a snapshot key absent from the descriptor is refused before signing" do

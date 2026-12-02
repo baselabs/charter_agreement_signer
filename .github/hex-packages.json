@@ -33,7 +33,7 @@
       "charter_agreement_protocol": {
         "app": "charter_agreement_protocol",
         "optional": false,
-        "requirement": "~> 1.3",
+        "requirement": "~> 2.0",
         "repository": "hexpm"
       },
       "telemetry": {

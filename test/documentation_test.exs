@@ -9,7 +9,7 @@ defmodule CharterAgreementSigner.DocumentationTest do
 
   test "the README and quickstart run with real Ed25519 signatures" do
     [install | blocks] = cells(File.read!(@quickstart))
-    assert install =~ ~s({:charter_agreement_signer, "~> 1.4.0"})
+    assert install =~ ~s({:charter_agreement_signer, "~> 2.0"})
     [_install | readme] = cells(File.read!(Path.join(@root, "README.md")))
     assert_roundtrip!(run!(readme ++ blocks))
   end
@@ -20,8 +20,8 @@ defmodule CharterAgreementSigner.DocumentationTest do
     [setup | blocks] = cells(source)
     assert String.starts_with?(source, "# Charter signing round-trip\n")
     assert intro =~ setup
-    assert setup =~ ~s({:charter_agreement_protocol, "~> 1.3"})
-    assert setup =~ ~s({:charter_agreement_signer, "~> 1.4.0"})
+    assert setup =~ ~s({:charter_agreement_protocol, "~> 2.0"})
+    assert setup =~ ~s({:charter_agreement_signer, "~> 2.0"})
     assert_roundtrip!(run!(blocks))
   end
 

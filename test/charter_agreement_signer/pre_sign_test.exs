@@ -8,6 +8,7 @@ defmodule CharterAgreementSigner.PreSignTest do
   alias CharterAgreementSigner.{
     AcceptanceFixture,
     ChainFixture,
+    CharterRevisionFixture,
     ReceiptFixture,
     TerminationFixture
   }
@@ -69,7 +70,7 @@ defmodule CharterAgreementSigner.PreSignTest do
           opts
         )
       end,
-      fn handle, opts -> CharterAgreementSigner.sign_receipt(receipt, handle, revision, opts) end
+      fn handle, opts -> CharterAgreementSigner.sign_receipt(receipt, handle, chain, opts) end
     ]
 
     %{
@@ -77,8 +78,8 @@ defmodule CharterAgreementSigner.PreSignTest do
       calls: calls,
       descriptor: descriptor,
       receipt: receipt,
-      revision: revision,
       chain: chain,
+      revision: revision,
       predecessor: predecessor
     }
   end
@@ -88,7 +89,7 @@ defmodule CharterAgreementSigner.PreSignTest do
 
   test "improper nested claims reject before custody on every signing kind", %{
     setup: setup,
-    revision: revision
+    chain: chain
   } do
     claims = %{"nested" => [1 | :tail]}
     handle = {RawKey, setup.issuer_handle}
@@ -96,7 +97,7 @@ defmodule CharterAgreementSigner.PreSignTest do
 
     for result <- [
           CharterAgreementSigner.sign_descriptor(claims, handle),
-          CharterAgreementSigner.sign_receipt(claims, handle, revision),
+          CharterAgreementSigner.sign_receipt(claims, handle, chain),
           CharterAgreementSigner.sign_acceptance(claims, handle, set),
           CharterAgreementSigner.sign_party_replacement(
             Map.put(claims, "replacement_role", "seller"),
@@ -226,7 +227,6 @@ defmodule CharterAgreementSigner.PreSignTest do
 
   test "malformed retained receipt fields return typed errors before signing", %{
     chain: chain,
-    revision: revision,
     receipt: receipt,
     setup: setup
   } do
@@ -238,8 +238,7 @@ defmodule CharterAgreementSigner.PreSignTest do
     for {context, code} <- [
           {%{chain | descriptor_chains: [nil]}, :invalid_type},
           {%{chain | revision_facts: [nil | 42]}, :invalid_type},
-          {bad_chain, :invalid_type},
-          {%{revision | canonical_bytes: 42}, :invalid_type}
+          {bad_chain, :invalid_type}
         ] do
       assert {:error, {:invalid_input, ^code}} =
                CharterAgreementSigner.sign_receipt(
@@ -297,9 +296,54 @@ defmodule CharterAgreementSigner.PreSignTest do
     refute_signed()
   end
 
+  test "bare, proposed and absent receipt revisions refuse before custody", %{
+    chain: chain,
+    revision: revision,
+    receipt: receipt,
+    setup: setup
+  } do
+    limits = Limits.default()
+    handle = {RawKey, setup.issuer_handle}
+
+    descriptors = ChainFixture.descriptors(setup)
+    assert {:ok, proposed} = CAP.verify_chain([setup.genesis.bytes], [], descriptors, [], limits)
+
+    absent = CharterRevisionFixture.tagged(:charter_revision_content, "absent")
+
+    for {claims, context} <- [
+          {receipt, revision},
+          {receipt, proposed},
+          {%{receipt | "revision_digest" => absent}, chain},
+          {%{receipt | "revision_digest" => absent, "revision_number" => 2}, chain}
+        ] do
+      assert {:error, {:refused, :signing_refused}} =
+               CharterAgreementSigner.sign_receipt(claims, handle, context)
+    end
+
+    refute_signed()
+  end
+
+  test "a receipt naming an accepted revision can report a governing mismatch", %{
+    chain: chain,
+    receipt: receipt,
+    setup: setup
+  } do
+    claims =
+      Map.merge(receipt, %{
+        "occurred_at" => "2026-08-25T11:59:59Z",
+        "recorded_at" => "2026-08-25T13:00:01Z"
+      })
+
+    assert {:ok, %{receipt: compact}} =
+             CharterAgreementSigner.sign_receipt(claims, {RawKey, setup.issuer_handle}, chain)
+
+    assert {:ok, %{named_revision: :accepted, governing_match: :mismatch}} =
+             CAP.verify_receipt(compact, chain, Limits.default())
+  end
+
   test "raised limits reach CAP preparation and finish", %{
     receipt: receipt,
-    revision: revision,
+    chain: chain,
     setup: setup
   } do
     claims =
@@ -310,15 +354,15 @@ defmodule CharterAgreementSigner.PreSignTest do
     handle = {RawKey, setup.issuer_handle}
 
     assert {:error, {:invalid_input, :signing_input_invalid}} =
-             CharterAgreementSigner.sign_receipt(claims, handle, revision)
+             CharterAgreementSigner.sign_receipt(claims, handle, chain)
 
     refute_signed()
     {:ok, limits} = Limits.new(max_bytes: 2_000_000, max_string_bytes: 900_000)
 
     assert {:ok, %{receipt: compact}} =
-             CharterAgreementSigner.sign_receipt(claims, handle, revision, limits: limits)
+             CharterAgreementSigner.sign_receipt(claims, handle, chain, limits: limits)
 
     assert byte_size(compact) > Limits.default().max_bytes
-    assert {:ok, _facts} = CAP.verify_receipt(compact, revision, limits)
+    assert {:ok, _facts} = CAP.verify_receipt(compact, chain, limits)
   end
 end

@@ -243,7 +243,8 @@ end
 defmodule CharterAgreementSigner.ChainFixture do
   @moduledoc false
 
-  alias CharterAgreementProtocol.{ArtifactSet, Base64Url, Canonicalization}
+  alias CharterAgreementProtocol, as: CAP
+  alias CharterAgreementProtocol.{ArtifactSet, Base64Url, Canonicalization, Limits}
 
   alias CharterAgreementSigner.{
     AcceptanceFixture,
@@ -256,12 +257,12 @@ defmodule CharterAgreementSigner.ChainFixture do
   # The base bilateral setup: two party descriptors (issuer + acceptor),
   # each keyed by a test RawKey handle, plus the genesis revision binding
   # both parties by their descriptor digests.
-  def base do
+  def base(additional_issuer_keys \\ []) do
     issuer_handle = RawKey.generate("issuer-key-001", <<1::256>>)
     acceptor_handle = RawKey.generate("acceptor-key-001", <<2::256>>)
 
-    issuer = descriptor(issuer_handle)
-    acceptor = descriptor(acceptor_handle)
+    issuer = descriptor(issuer_handle, additional_issuer_keys)
+    acceptor = descriptor(acceptor_handle, [])
 
     genesis =
       CharterRevisionFixture.genesis(
@@ -282,8 +283,14 @@ defmodule CharterAgreementSigner.ChainFixture do
     }
   end
 
-  def descriptor(handle) do
-    DescriptorFixture.genesis(key: {DescriptorFixture.key(handle), elem(handle, 2)})
+  defp descriptor(handle, additional_keys) do
+    key = DescriptorFixture.key(handle)
+    revision = if additional_keys == [], do: 1, else: 3
+
+    DescriptorFixture.genesis(
+      key: {key, elem(handle, 2)},
+      claims: %{"protocol_revision" => revision, "verification_keys" => [key | additional_keys]}
+    )
   end
 
   # Claims entering a sign path mint at the emission revision — exactly what
@@ -312,6 +319,16 @@ defmodule CharterAgreementSigner.ChainFixture do
       elem(acceptance(revision, setup.issuer, setup.issuer_handle, "issuer"), 1),
       elem(acceptance(revision, setup.acceptor, setup.acceptor_handle, "acceptor"), 1)
     ]
+  end
+
+  def accepted_chain(setup) do
+    CAP.verify_chain(
+      [setup.genesis.bytes],
+      dual_acceptances(setup.genesis, setup),
+      descriptors(setup),
+      [],
+      Limits.default()
+    )
   end
 
   def descriptors(setup), do: [setup.issuer.compact, setup.acceptor.compact]

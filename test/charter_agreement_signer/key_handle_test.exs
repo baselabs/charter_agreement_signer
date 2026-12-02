@@ -8,6 +8,8 @@ defmodule CharterAgreementSigner.KeyHandleTest do
 
   use ExUnit.Case, async: false
 
+  alias CharterAgreementProtocol.SigningRequest
+
   alias CharterAgreementSigner.{
     ChainFixture,
     DescriptorFixture,
@@ -29,29 +31,33 @@ defmodule CharterAgreementSigner.KeyHandleTest do
 
   defmodule RaisingIdentity do
     def key_identity(_handle), do: raise("custody exploded")
-    def sign(message, _handle), do: {:ok, RealKey.sign(message)}
+    def sign(%SigningRequest{transcript: message}, _handle), do: {:ok, RealKey.sign(message)}
   end
 
   defmodule ExitingSign do
     def key_identity(_handle), do: {:ok, {"key-001", RealKey.public_key()}}
-    def sign(_message, _handle), do: exit(:custody_timeout)
+    def sign(_request, _handle), do: exit(:custody_timeout)
   end
 
   defmodule ThrowingSign do
     def key_identity(_handle), do: {:ok, {"key-001", RealKey.public_key()}}
-    def sign(_message, _handle), do: throw(:custody_throw)
+    def sign(_request, _handle), do: throw(:custody_throw)
   end
 
   defmodule RejectingSign do
     def key_identity(_handle), do: {:ok, {"key-001", RealKey.public_key()}}
-    def sign(_message, _handle), do: {:error, :hsm_refused}
+    def sign(_request, _handle), do: {:error, :hsm_refused}
   end
 
   defmodule ShortSignature do
     def key_identity(_handle), do: {:ok, {"key-001", RealKey.public_key()}}
-    def sign(message, :long), do: {:ok, RealKey.sign(message) <> <<0>>}
-    def sign(_message, :not_binary), do: {:ok, :invalid_signature}
-    def sign(message, _handle), do: {:ok, binary_part(RealKey.sign(message), 0, 63)}
+    def sign(%SigningRequest{transcript: message}, :long),
+      do: {:ok, RealKey.sign(message) <> <<0>>}
+
+    def sign(_request, :not_binary), do: {:ok, :invalid_signature}
+
+    def sign(%SigningRequest{transcript: message}, _handle),
+      do: {:ok, binary_part(RealKey.sign(message), 0, 63)}
   end
 
   defmodule BadSnapshots do
@@ -59,7 +65,7 @@ defmodule CharterAgreementSigner.KeyHandleTest do
     def key_identity(:short_key), do: {:ok, {"key-001", binary_part(RealKey.public_key(), 0, 31)}}
     def key_identity(:not_a_tuple), do: {:ok, :nope}
     def key_identity(:crashed), do: raise("snapshot boom")
-    def sign(message, _handle), do: {:ok, RealKey.sign(message)}
+    def sign(%SigningRequest{transcript: message}, _handle), do: {:ok, RealKey.sign(message)}
   end
 
   setup do
@@ -129,7 +135,8 @@ defmodule CharterAgreementSigner.KeyHandleTest do
   test "the RawKey reference handle satisfies the full behaviour" do
     handle = RawKey.generate("self-check-key-001", <<3::256>>)
 
-    assert {:ok, signature} = RawKey.sign("reference message", handle)
+    request = request("self-check-key-001", "reference message")
+    assert {:ok, signature} = RawKey.sign(request, handle)
     assert byte_size(signature) == 64
     assert {:ok, {kid, public}} = RawKey.key_identity(handle)
     assert kid == "self-check-key-001"
@@ -145,16 +152,18 @@ defmodule CharterAgreementSigner.KeyHandleTest do
     # guarded callbacks reject it above, and the unguarded crypto/callback
     # bodies raise or return the garbage — the signer's safe_callback maps
     # that to :signing_failed, pinned by the closed-error tests above.)
+    request = request("ignored", "m")
+
     for ref <- [:garbage, "not-a-tuple", 42, {1, 2}] do
-      assert {:error, :invalid_handle} = RawKey.sign("m", ref)
+      assert {:error, :invalid_handle} = RawKey.sign(request, ref)
       assert {:error, :invalid_handle} = RawKey.key_identity(ref)
       assert {:error, :invalid_handle} = RawKey.public_key(ref)
       assert {:error, :invalid_handle} = RawKey.thumbprint(ref)
 
-      assert {:error, :invalid_handle} = RawMLDSA65.sign("m", ref)
+      assert {:error, :invalid_handle} = RawMLDSA65.sign(request, ref)
       assert {:error, :invalid_handle} = RawMLDSA65.key_identity(ref)
 
-      assert {:error, :invalid_handle} = RogueKey.sign("m", ref)
+      assert {:error, :invalid_handle} = RogueKey.sign(request, ref)
       assert {:error, :invalid_handle} = RogueKey.key_identity(ref)
       assert {:error, :invalid_handle} = RogueKey.public_key(ref)
       assert {:error, :invalid_handle} = RogueKey.thumbprint(ref)
@@ -178,13 +187,25 @@ defmodule CharterAgreementSigner.KeyHandleTest do
     assert {:ok, thumbprint} = RogueKey.thumbprint(handle)
     assert {:ok, ^thumbprint} = RawKey.thumbprint(victim)
 
-    {:ok, rogue_signature} = RogueKey.sign("counterfeit message", handle)
+    request = request("victim-key-001", "counterfeit message")
+    {:ok, rogue_signature} = RogueKey.sign(request, handle)
 
     assert false ==
              :crypto.verify(:eddsa, :none, "counterfeit message", rogue_signature, [
                advertised,
                :ed25519
              ])
+  end
+
+  defp request(kid, transcript) do
+    %SigningRequest{
+      purpose: :descriptor_continuity,
+      kind: :party_descriptor,
+      protocol_revision: 2,
+      kid: kid,
+      alg: "Ed25519",
+      transcript: transcript
+    }
   end
 
   test "error values never carry key material or claims content", %{setup: setup} do

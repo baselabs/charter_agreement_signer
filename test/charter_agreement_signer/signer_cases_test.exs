@@ -2,7 +2,7 @@ defmodule CharterAgreementSigner.SignerCasesTest do
   use ExUnit.Case, async: false
 
   alias CharterAgreementProtocol, as: CAP
-  alias CharterAgreementProtocol.{Capability.Profile, Error, Limits}
+  alias CharterAgreementProtocol.{Capability.Profile, CharterRevision, Error, Limits}
 
   alias CharterAgreementSigner, as: Signer
 
@@ -347,6 +347,7 @@ defmodule CharterAgreementSigner.SignerCasesTest do
       expected =
         if limited?, do: Map.get(row, "expected_limited", row["expected"]), else: row["expected"]
 
+      expected = receipt_context_expectation(row["kind"], context, expected)
       result = sign(row["kind"], row["claims"], handle, context, options)
 
       assert outcome(result) == Map.take(expected, ["shape", "code"])
@@ -371,6 +372,23 @@ defmodule CharterAgreementSigner.SignerCasesTest do
       end
     end
   end
+
+  # Keep the published cases byte for byte. Bare receipt rows that reach
+  # preparation exercise the chain-only refusal in both signer ports.
+  defp receipt_context_expectation("receipt", %CharterRevision{}, %{
+         "snapshot_called" => true,
+         "shape" => shape
+       })
+       when shape != "invalid_key_handle" do
+    %{
+      "shape" => "refused",
+      "code" => "signing_refused",
+      "snapshot_called" => true,
+      "custody_called" => false
+    }
+  end
+
+  defp receipt_context_expectation(_kind, _context, expected), do: expected
 
   defp context(name) when name in ["ml-predecessor", "ml-wrong-predecessor"] do
     predecessors =
@@ -601,7 +619,7 @@ defmodule CharterAgreementSigner.SignerCasesTest do
     }
 
     {:ok, plan} = CAP.prepare_signing(:acceptance, input, set, Limits.default(), Profile.full())
-    signature = :crypto.sign(:eddsa, :none, plan.signing_input.message, [private, :ed25519])
+    signature = :crypto.sign(:eddsa, :none, plan.request.transcript, [private, :ed25519])
     {:ok, compact} = CAP.finish_signing(plan, signature)
     compact
   end

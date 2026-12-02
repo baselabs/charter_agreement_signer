@@ -65,11 +65,11 @@ defmodule CharterAgreementSigner.WrongKeyGateTest do
     setup: setup,
     rogue_handle: rogue_handle
   } do
-    {:ok, revision} = CAP.decode_charter_revision(setup.genesis.bytes, CAP.Limits.default())
+    {:ok, chain} = ChainFixture.accepted_chain(setup)
     claims = ChainFixture.mint(ReceiptFixture.claims(setup.genesis))
 
     assert {:error, :signing_failed} =
-             CharterAgreementSigner.sign_receipt(claims, {RogueKey, rogue_handle}, revision)
+             CharterAgreementSigner.sign_receipt(claims, {RogueKey, rogue_handle}, chain)
   end
 
   test "a wrong-key sign is signing_failed on the termination path", %{

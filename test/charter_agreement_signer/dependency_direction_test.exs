@@ -57,8 +57,8 @@ defmodule CharterAgreementSigner.DependencyDirectionTest do
 
   # The requirement defines the supported series and the lock fixes the release tested in CI.
   # The archive candidate check exercises the unpublished release through a path override.
-  @protocol_requirement "~> 1.3"
-  @protocol_locked_version "1.3.0"
+  @protocol_requirement "~> 2.0"
+  @protocol_locked_version "2.0.0"
 
   test "the protocol dependency is double-pinned to the tested release line" do
     mix_source = File.read!(Path.join(@repo_root, "mix.exs"))

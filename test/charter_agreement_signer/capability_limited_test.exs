@@ -5,7 +5,7 @@ defmodule CharterAgreementSigner.CapabilityLimitedTest do
 
   alias CharterAgreementProtocol, as: CAP
   alias CharterAgreementProtocol.Limits
-  alias CharterAgreementSigner.Keys.RawMLDSA65
+  alias CharterAgreementSigner.{ChainFixture, Keys.RawMLDSA65, ReceiptFixture}
 
   @table File.read!(Path.expand("../../priv/conformance/signer_cases.json", __DIR__))
          |> JSON.decode!()
@@ -30,7 +30,7 @@ defmodule CharterAgreementSigner.CapabilityLimitedTest do
     on_exit(fn -> :telemetry.detach(handler) end)
   end
 
-  for kind <- ["descriptor", "acceptance", "termination", "receipt"] do
+  for kind <- ["descriptor", "acceptance", "termination"] do
     @kind kind
     test "#{kind} refuses an unsupported substrate before custody and emits its class" do
       kind = @kind
@@ -52,9 +52,6 @@ defmodule CharterAgreementSigner.CapabilityLimitedTest do
 
           "termination" ->
             CharterAgreementSigner.sign_termination(row["claims"], handle, context, options)
-
-          "receipt" ->
-            CharterAgreementSigner.sign_receipt(row["claims"], handle, context, options)
         end
 
       assert result == {:error, :algorithm_unsupported_on_substrate}
@@ -68,14 +65,52 @@ defmodule CharterAgreementSigner.CapabilityLimitedTest do
     end
   end
 
+  test "receipt refuses an unsupported key in an accepted chain before custody" do
+    row = Enum.find(@table["cases"], &(&1["id"] == "ml-receipt-ok"))
+    key = @table["keys"][row["key"]]
+    public = Base.url_decode64!(key["public_key"], padding: false)
+
+    declaration = %{
+      "key_id" => key["kid"],
+      "algorithm" => "ML-DSA-65",
+      "public_key" => key["public_key"],
+      "status" => "active"
+    }
+
+    setup = ChainFixture.base([declaration])
+    {:ok, chain} = ChainFixture.accepted_chain(setup)
+    claims = ReceiptFixture.claims(setup.genesis, %{"protocol_revision" => 3})
+    handle = {RawMLDSA65, {key["kid"], public, :unavailable}}
+
+    assert {:error, :algorithm_unsupported_on_substrate} =
+             CharterAgreementSigner.sign_receipt(claims, handle, chain, algorithm: "ML-DSA-65")
+
+    assert {:call_count, 0} = :erlang.trace_info({RawMLDSA65, :sign, 2}, :call_count)
+
+    assert_receive {@prefix ++ [:stop], %{duration: _},
+                    %{object: :receipt, result_class: :unsupported_substrate}}
+  end
+
+  test "possession refuses an unsupported algorithm before custody" do
+    row = Enum.find(@table["cases"], &(&1["id"] == "ml-descriptor-ok"))
+    key = @table["keys"][row["key"]]
+    public = Base.url_decode64!(key["public_key"], padding: false)
+    handle = {RawMLDSA65, {key["kid"], public, :unavailable}}
+    claims = %{row["claims"] | "protocol_revision" => 9}
+
+    assert {:error, :algorithm_unsupported_on_substrate} =
+             CharterAgreementSigner.sign_descriptor(claims, handle,
+               algorithm: "ML-DSA-65",
+               possession_handles: %{key["kid"] => handle}
+             )
+
+    assert {:call_count, 0} = :erlang.trace_info({RawMLDSA65, :sign, 2}, :call_count)
+  end
+
   defp context(nil), do: nil
 
   defp context(name) do
     case @table["contexts"][name] do
-      %{"type" => "revision", "text" => text} ->
-        {:ok, revision} = CAP.decode_charter_revision(text, Limits.default())
-        revision
-
       %{"type" => "set"} = input ->
         {:ok, set} =
           CAP.build_set(

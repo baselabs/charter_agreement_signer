@@ -209,17 +209,17 @@ defmodule CharterAgreementSigner.PackagedSigning do
       defp keypair(seed), do: :crypto.generate_key(:eddsa, :ed25519, seed)
 
       @impl true
-      def sign(message, :honest) when is_binary(message) do
+      def sign(%CharterAgreementProtocol.SigningRequest{transcript: message}, :honest) do
         {_pub, priv} = keypair(@holder_seed)
         {:ok, :crypto.sign(:eddsa, :none, message, [priv, :ed25519])}
       end
 
-      def sign(message, :rogue) when is_binary(message) do
+      def sign(%CharterAgreementProtocol.SigningRequest{transcript: message}, :rogue) do
         {_pub, priv} = keypair(@rogue_seed)
         {:ok, :crypto.sign(:eddsa, :none, message, [priv, :ed25519])}
       end
 
-      def sign(_message, _handle), do: {:error, :invalid_handle}
+      def sign(_request, _handle), do: {:error, :invalid_handle}
 
       @impl true
       def key_identity(:honest), do: {:ok, {@kid, elem(keypair(@holder_seed), 0)}}

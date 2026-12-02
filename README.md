@@ -60,7 +60,7 @@ to sign; keep that choice in your own code. It does not evaluate the terms it si
 Add the dependency to `mix.exs` and run `mix deps.get`.
 
 ```elixir
-{:charter_agreement_signer, "~> 1.4.0"}
+{:charter_agreement_signer, "~> 2.0"}
 ```
 
 ## Sign and verify a descriptor
@@ -74,7 +74,7 @@ defmodule Readme.Keys do
   @behaviour CharterAgreementSigner
 
   @impl true
-  def sign(message, {_kid, _public, private}),
+  def sign(%CharterAgreementProtocol.SigningRequest{transcript: message}, {_kid, _public, private}),
     do: {:ok, :crypto.sign(:eddsa, :none, message, [private, :ed25519])}
 
   @impl true
