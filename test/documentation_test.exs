@@ -32,7 +32,10 @@ defmodule CharterAgreementSigner.DocumentationTest do
 
   test "the telemetry recipe observes real signing spans without claim values" do
     [_install | quickstart] = cells(File.read!(@quickstart))
-    telemetry = cells(File.read!(Path.join(@root, "documentation/topics/integration/telemetry.md")))
+
+    telemetry =
+      cells(File.read!(Path.join(@root, "documentation/topics/integration/telemetry.md")))
+
     output = run!(telemetry ++ quickstart)
     assert output =~ "charter_signer [:charter_agreement_signer, :sign, :stop]"
     assert output =~ "result_class: :signing_failed"

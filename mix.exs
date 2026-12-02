@@ -204,7 +204,8 @@ defmodule CharterAgreementSigner.MixProject do
         Topics: ~r"/topics/",
         "How-to": ~r"/how-to/",
         Reference: ~r"/reference/",
-        "Project information": ~r"^(CHANGELOG|CODE_OF_CONDUCT|CONTRIBUTING|IPR|LICENSE|NOTICE|SECURITY)",
+        "Project information":
+          ~r"^(CHANGELOG|CODE_OF_CONDUCT|CONTRIBUTING|IPR|LICENSE|NOTICE|SECURITY)",
         "Agent guidance": ["usage-rules.md"]
       ],
       groups_for_modules: [
