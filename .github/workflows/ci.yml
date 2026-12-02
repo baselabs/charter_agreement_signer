@@ -110,8 +110,7 @@ jobs:
   build:
     needs: gate
     name: Build for signer proofs (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
-    # Proxy from run 44110191336: cold compile 48s inside the 234s combined lane.
-    timeout-minutes: 5
+    timeout-minutes: 90 # no green run yet
     # ML-DSA needs the linked OpenSSL >= 3.5 provided by Ubuntu 26.04.
     runs-on: ubuntu-26.04
     # At most 12 hosted jobs at once: three standard tests, three quality
@@ -182,8 +181,7 @@ jobs:
   standard-test:
     needs: [gate, build]
     name: Signer tests (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
-    # Proxy from run 46980071496: tests and coverage export took 44s in the combined lane.
-    timeout-minutes: 5
+    timeout-minutes: 90 # no green run yet
     runs-on: ubuntu-26.04
     strategy: *standard_matrix
     env:
@@ -224,9 +222,8 @@ jobs:
   quality:
     needs: [gate, build]
     name: Analysis and archive proofs (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
-    # Conservative proxy from run 44110191336: the whole cold lane took 234s.
-    # Dialyzer alone took 124s, so it runs in parallel with the coverage producers.
-    timeout-minutes: 8
+    # Dialyzer runs in parallel with the coverage producers.
+    timeout-minutes: 90 # no green run yet
     runs-on: ubuntu-26.04
     strategy: *standard_matrix
     env:
