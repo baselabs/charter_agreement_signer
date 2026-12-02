@@ -281,7 +281,8 @@ defmodule CharterAgreementSigner.DescriptorPossessionTest do
                possession_handles: possession_handles
              )
 
-    assert {:ok, %{descriptor: descriptor}} = CAP.verify_descriptor(compact, nil, Limits.default())
+    limits = Limits.default()
+    assert {:ok, %{descriptor: descriptor}} = CAP.verify_descriptor(compact, nil, limits)
     assert descriptor.envelope.alg == "Ed25519"
     assert {:ok, thumbprint} = CAP.signer_thumbprint(declaration)
     assert {^thumbprint, proof} = List.keyfind(descriptor.possession_proofs, thumbprint, 0)

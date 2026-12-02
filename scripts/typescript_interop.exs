@@ -11,69 +11,83 @@ defmodule CharterAgreementSigner.TypeScriptInterop do
     unless Mix.env() == :test, do: raise("typescript interop requires MIX_ENV=test")
     table = @table |> File.read!() |> :json.decode()
 
+    cases = [{"ed-descriptor-ok", RawKey}, {"ml-descriptor-ok", RawMLDSA65}]
+
     checks =
-      for {id, module} <- [{"ed-descriptor-ok", RawKey}, {"ml-descriptor-ok", RawMLDSA65}] do
-        row = Enum.find(table["cases"], &(&1["id"] == id))
-        key = Map.fetch!(table["keys"], row["key"])
+      for {id, module} <- cases, revision <- [:legacy, :possession], reduce: [] do
+        checks ->
+          row = Enum.find(table["cases"], &(&1["id"] == id))
+          key = Map.fetch!(table["keys"], row["key"])
+          claims = row["claims"]
+          claims =
+            if revision == :possession, do: %{claims | "protocol_revision" => 9}, else: claims
 
-        [
-          typescript_to_cap!(signer, row, key),
-          elixir_to_typescript!(verifier, row, key, module)
-        ]
+          [
+            typescript_to_cap!(signer, claims, key),
+            elixir_to_typescript!(verifier, claims, key, module)
+            | checks
+          ]
       end
-      |> List.flatten()
 
-    required = [
-      {:typescript_to_cap, "Ed25519"},
-      {:typescript_to_cap, "ML-DSA-65"},
-      {:elixir_to_typescript, "Ed25519"},
-      {:elixir_to_typescript, "ML-DSA-65"}
-    ]
+    required =
+      for direction <- [:typescript_to_cap, :elixir_to_typescript],
+          {algorithm, revisions} <- [{"Ed25519", [2, 9]}, {"ML-DSA-65", [3, 9]}],
+          revision <- revisions,
+          do: {direction, algorithm, revision}
 
     unless Enum.sort(checks) == Enum.sort(required) do
-      raise("typescript interop: expected all four checks to pass; got #{inspect(checks)}")
+      raise("typescript interop: expected #{length(required)} checks; got #{inspect(checks)}")
     end
 
-    IO.puts("typescript interop: all four checks passed")
+    IO.puts("typescript interop: all #{length(required)} checks passed")
   end
 
-  defp typescript_to_cap!(signer, row, key) do
+  defp typescript_to_cap!(signer, claims, key) do
     compact =
       node!(signer, sign_script(), [
         {"CAS_INTEROP_KEY", JSON.encode!(key)},
-        {"CAS_INTEROP_CLAIMS", JSON.encode!(row["claims"])}
+        {"CAS_INTEROP_CLAIMS", JSON.encode!(claims)}
       ])
 
     algorithm = key["algorithm"]
     public = Base.url_decode64!(key["public_key"], padding: false)
     {:ok, facts} = CAP.verify_descriptor(compact, nil, Limits.default())
     true = facts.descriptor.envelope.alg == algorithm
-    true = facts.descriptor.protocol_revision == row["claims"]["protocol_revision"]
+    revision = claims["protocol_revision"]
+    true = facts.descriptor.protocol_revision == revision
     declared = Enum.find(facts.descriptor.verification_keys, &(&1.key_id == key["kid"]))
     true = declared.public_key == public
-    IO.puts("typescript interop: TS -> CAP #{algorithm} verified")
-    {:typescript_to_cap, algorithm}
+    IO.puts("typescript interop: TS -> CAP #{algorithm} revision #{revision} verified")
+    {:typescript_to_cap, algorithm, revision}
   end
 
-  defp elixir_to_typescript!(verifier, row, key, module) do
+  defp elixir_to_typescript!(verifier, claims, key, module) do
     algorithm = key["algorithm"]
     public = Base.url_decode64!(key["public_key"], padding: false)
     seed = Base.url_decode64!(key["seed"], padding: false)
     private = if module == RawKey, do: seed, else: {:seed, seed}
     handle = {module, {key["kid"], public, private}}
 
+    revision = claims["protocol_revision"]
+    options = [algorithm: algorithm]
+
+    options =
+      if revision == 9,
+        do: Keyword.put(options, :possession_handles, %{key["kid"] => handle}),
+        else: options
+
     {:ok, %{descriptor: compact}} =
-      CharterAgreementSigner.sign_descriptor(row["claims"], handle, algorithm: algorithm)
+      CharterAgreementSigner.sign_descriptor(claims, handle, options)
 
     "verified" =
       node!(verifier, verify_script(), [
         {"CAS_INTEROP_COMPACT", compact},
         {"CAS_INTEROP_ALGORITHM", algorithm},
-        {"CAS_INTEROP_REVISION", Integer.to_string(row["claims"]["protocol_revision"])}
+        {"CAS_INTEROP_REVISION", Integer.to_string(revision)}
       ])
 
-    IO.puts("typescript interop: Elixir -> TS #{algorithm} verified")
-    {:elixir_to_typescript, algorithm}
+    IO.puts("typescript interop: Elixir -> TS #{algorithm} revision #{revision} verified")
+    {:elixir_to_typescript, algorithm, revision}
   end
 
   defp node!(directory, script, env) do
@@ -106,9 +120,11 @@ defmodule CharterAgreementSigner.TypeScriptInterop do
     if (pub !== key.public_key) throw new Error("interop public key differs from the seed");
     const handle = {
       keyIdentity: () => ({ kid: key.kid, publicKey: pub }),
-      sign: (message) => new Uint8Array(sign(null, Buffer.from(message), priv)),
+      sign: ({ transcript }) => new Uint8Array(sign(null, Buffer.from(transcript), priv)),
     };
-    const result = await signDescriptor(claims, handle, { algorithm: key.algorithm });
+    const options = { algorithm: key.algorithm };
+    if (claims.protocol_revision === 9) options.possessionHandles = { [key.kid]: handle };
+    const result = await signDescriptor(claims, handle, options);
     if (!result.ok) throw new Error(JSON.stringify(result));
     process.stdout.write(result.result.descriptor);
     """
