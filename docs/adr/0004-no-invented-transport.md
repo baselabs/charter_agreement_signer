@@ -35,7 +35,7 @@ Three findings blocked it:
    host modules with separate DEMO-ONLY custodies exchange compacts through
    an explicit in-process boundary module. Swap the boundary for a real
    transport without touching anything else.
-2. `docs/consumer-integration.md` is transport-agnostic: it verifies
+2. `documentation/topics/integration/consumer-integration.md` is transport-agnostic: it verifies
    artifacts, prescribes the counterparty's closed-atom collapse
    obligation, and recommends nothing on the wire.
 3. A counterparty's verification module inside the example depends ONLY on

@@ -2,7 +2,7 @@
 # it is an explicit in-process handoff so the lifecycle runs with zero
 # services. Its ONE product duty: every failure crossing it collapses to a
 # closed atom — never raw protocol errors, claims content, or key material
-# (docs/consumer-integration.md §3: the value-free obligation every host
+# (documentation/topics/integration/consumer-integration.md §3: the value-free obligation every host
 # owes at its boundary).
 defmodule CharterLifecycle.Exchange do
   @moduledoc false

@@ -3,7 +3,7 @@ defmodule CharterAgreementSigner.TelemetryTest do
   The telemetry surface suite: the closed event pair, the value-free metadata
   invariant (exact-key assertions + the shape validator's refusal), the
   full class × object coverage driven through the REAL signing entry points,
-  and the docs/telemetry.md table parity (the acceptance tie, bidirectional).
+  and bidirectional parity with the telemetry guide.
 
   The real-entry-point drivers are the load-bearing half: a docs-table tie
   proves docs == module, never module == truth — only driving each failure
@@ -342,15 +342,16 @@ defmodule CharterAgreementSigner.TelemetryTest do
 
   # --- the docs-table acceptance tie (bidirectional) ----------------------------
 
-  test "docs/telemetry.md documents exactly the closed axes and events" do
-    docs = File.read!(Path.expand("../../docs/telemetry.md", __DIR__))
+  test "the telemetry guide documents exactly the closed axes and events" do
+    path = Path.expand("../../documentation/topics/integration/telemetry.md", __DIR__)
+    docs = File.read!(path)
 
     for object <- Telemetry.objects() do
-      assert docs =~ ":#{object}", "docs/telemetry.md misses the object :#{object}"
+      assert docs =~ ":#{object}", "#{path} misses the object :#{object}"
     end
 
     for class <- Telemetry.classes() do
-      assert docs =~ ":#{class}", "docs/telemetry.md misses the class :#{class}"
+      assert docs =~ ":#{class}", "#{path} misses the class :#{class}"
     end
 
     assert docs =~ "[:charter_agreement_signer, :sign, :start]"

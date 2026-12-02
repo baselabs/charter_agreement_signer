@@ -112,7 +112,7 @@ or `"ML-DSA-65"` at revision 3. Revision-8 party
 descriptors, acceptances (including marked assignor acceptances), and termination
 notices can use either algorithm with `"protocol_revision" => 8`. The
 `:algorithm` option defaults to `"Ed25519"`. Retained legacy artifacts remain
-verifiable. See [docs/upgrading.md](docs/upgrading.md).
+verifiable. See [documentation/how-to/upgrading.md](documentation/how-to/upgrading.md).
 
 ## Descriptor rotation
 
@@ -141,7 +141,7 @@ the predecessor's descriptor scope returns
 Keep the signed receipt and raw chain artifacts. CAP's
 `inspect_receipt/4` returns the signed segments, claims, signature provenance
 including scope, and separate grant and governing revision comparisons.
-See the [receipt inspection recipe](docs/recipes.md#recipe-inspect-a-signed-receipt).
+See the [receipt inspection recipe](documentation/how-to/recipes.md#recipe-inspect-a-signed-receipt).
 
 ## Key custody
 
@@ -159,7 +159,7 @@ The five signing entry points emit a closed, value-free two-event surface,
 the error vocabulary exactly (a refusal is `:refused`, a post-sign verify
 failure is `:verification_failed`; neither ever wears the `:signing_failed`
 custody label). No handler is attached by default. See
-[docs/telemetry.md](docs/telemetry.md).
+[documentation/topics/integration/telemetry.md](documentation/topics/integration/telemetry.md).
 
 ## Examples
 
@@ -248,10 +248,10 @@ not evaluate charter terms or authorize operations.
 
 Signer 1.4.0 requires CAP `~> 1.3` from Hex. CAP owns pre-sign checks, context
 derivation and final verification. CAP 0.5.0's distinct-party checks also apply: re-verify views
-stored under CAP 0.4.x. [docs/upgrading.md](docs/upgrading.md) lists the
+stored under CAP 0.4.x. [documentation/how-to/upgrading.md](documentation/how-to/upgrading.md) lists the
 changed outcomes and migration requirements.
 
-Release preparation and publication follow [the maintainers' release process](https://github.com/baselabs/charter_agreement_signer/blob/master/docs/release.md).
+Release preparation and publication follow [the maintainers' release process](CONTRIBUTING.md#release-process).
 
 ## License
 

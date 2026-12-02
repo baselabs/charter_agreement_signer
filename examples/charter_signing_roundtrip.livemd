@@ -101,4 +101,4 @@ rogue = put_elem(issuer, 2, priv_b)
 
 Open `examples/charter_lifecycle` for the complete bilateral flow (genesis
 revision, dual acceptances, receipt and termination), and the library's
-`docs/getting-started.md` for the host-integration path.
+`documentation/tutorials/getting-started.md` for the host-integration path.

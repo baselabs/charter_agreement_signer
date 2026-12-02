@@ -11,7 +11,7 @@ defmodule CharterLifecycle.Counterparty do
   alias CharterAgreementProtocol.Limits
 
   # Closed, value-free failures at THIS boundary — the obligation every
-  # verifying host owes its callers (docs/consumer-integration.md §3).
+  # verifying host owes its callers (documentation/topics/integration/consumer-integration.md §3).
   @type verdict :: :ok | {:error, :bad_artifact | :bad_signature}
 
   @spec verify_descriptor(binary()) :: verdict()

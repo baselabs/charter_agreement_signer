@@ -5,9 +5,10 @@ defmodule CharterAgreementSigner.DocumentationTest do
 
   @moduletag timeout: :timer.minutes(10)
   @root Path.expand("..", __DIR__)
+  @quickstart Path.join(@root, "documentation/tutorials/getting-started.md")
 
   test "the quickstart runs with real Ed25519 signatures and the wrong-key refusal" do
-    [install | blocks] = cells(File.read!(Path.join(@root, "docs/getting-started.md")))
+    [install | blocks] = cells(File.read!(@quickstart))
     assert install =~ ~s({:charter_agreement_signer, "~> 1.4.0"})
     assert_roundtrip!(run!(blocks))
   end
@@ -24,13 +25,13 @@ defmodule CharterAgreementSigner.DocumentationTest do
   end
 
   test "custody adapter templates compile without undefined integration calls" do
-    blocks = cells(File.read!(Path.join(@root, "docs/recipes.md")))
+    blocks = cells(File.read!(Path.join(@root, "documentation/how-to/recipes.md")))
     assert run!(blocks) =~ "MyApp.Counterparty"
   end
 
   test "the telemetry recipe observes real signing spans without claim values" do
-    [_install | quickstart] = cells(File.read!(Path.join(@root, "docs/getting-started.md")))
-    telemetry = cells(File.read!(Path.join(@root, "docs/telemetry.md")))
+    [_install | quickstart] = cells(File.read!(@quickstart))
+    telemetry = cells(File.read!(Path.join(@root, "documentation/topics/integration/telemetry.md")))
     output = run!(telemetry ++ quickstart)
     assert output =~ "charter_signer [:charter_agreement_signer, :sign, :stop]"
     assert output =~ "result_class: :signing_failed"

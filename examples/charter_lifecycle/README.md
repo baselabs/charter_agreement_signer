@@ -18,7 +18,7 @@ acceptances (offer + countersignature) → a verified governing view → an
 effect receipt → a mutual termination → and the wrong-key negative (a rogue
 custody is refused loudly). Every hop crosses `Exchange`, which collapses
 failures to closed atoms at the boundary — the discipline
-`docs/consumer-integration.md` §3 obligates any host to apply.
+`documentation/topics/integration/consumer-integration.md` §3 obligates any host to apply.
 
 ## Module map
 
@@ -30,5 +30,5 @@ failures to closed atoms at the boundary — the discipline
 | `CharterLifecycle.Keys` | DEMO-ONLY in-process custodies (incl. the rogue probe) | :crypto |
 
 DEMO-ONLY: the key handles hold seeded in-process pairs. Real custody is an
-HSM/KMS behind each host's own handle module (`docs/recipes.md` in the
+HSM/KMS behind each host's own handle module (`documentation/how-to/recipes.md` in the
 library).

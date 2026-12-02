@@ -328,7 +328,7 @@ battery immediately).
   misleading closed atom), and the four dispatch rescue/catch arms in
   Telemetry (`:telemetry` 1.4 contains handler faults itself — a faulting
   handler is removed and re-reported on `[telemetry, handler, failure]`;
-  docs/telemetry.md re-trued to the containment-and-alarm story).
+  documentation/topics/integration/telemetry.md re-trued to the containment-and-alarm story).
 - **New coverage pins real properties**: caller-limits post-sign-verify
   branches (revision and descriptor decode under limits narrower than the
   producer's defaults), telemetry fault containment through real signs, the
@@ -440,7 +440,7 @@ algorithm-aware signing for CAP's revision-3 ML-DSA registry act:
   emission rule, not a signer regression. Revision-1 artifacts you retain
   still verify freely (cross-revision composition): a freshly signed
   revision-2 artifact over revision-1 views is the supported mixed
-  deployment. See `docs/upgrading.md`.
+  deployment. See `documentation/how-to/upgrading.md`.
 
 ## [0.1.0] — 2026-08-26
 
@@ -469,7 +469,7 @@ algorithm-aware signing for CAP's revision-3 ML-DSA registry act:
   no handler is attached by default. `:telemetry ~> 1.4` joins the
   dependency set as the one sanctioned runtime seam beyond the protocol
   package.
-- The full guide set (`docs/`: errors, getting-started, security, telemetry,
+- The full guide set (`documentation/`: errors, getting-started, security, telemetry,
   upgrading, recipes, consumer-integration), five governing ADRs
   (`docs/adr/`), the runnable bilateral `examples/charter_lifecycle`
   reference app with its own CI lane, and the Livebook round-trip.

@@ -157,13 +157,13 @@ defmodule CharterAgreementSigner.MixProject do
         "NOTICE",
         "SECURITY.md",
         "usage-rules.md",
-        "docs/consumer-integration.md",
-        "docs/errors.md",
-        "docs/getting-started.md",
-        "docs/recipes.md",
-        "docs/security.md",
-        "docs/telemetry.md",
-        "docs/upgrading.md"
+        "documentation/topics/integration/consumer-integration.md",
+        "documentation/reference/errors.md",
+        "documentation/tutorials/getting-started.md",
+        "documentation/how-to/recipes.md",
+        "documentation/topics/integration/security.md",
+        "documentation/topics/integration/telemetry.md",
+        "documentation/how-to/upgrading.md"
       ],
       licenses: ["Apache-2.0"],
       links: %{
@@ -175,12 +175,12 @@ defmodule CharterAgreementSigner.MixProject do
 
   defp docs do
     [
-      formatters: ["html"],
+      formatters: ["html", "markdown"],
       main: "readme",
       source_ref: "v#{@version}",
       source_url: @source_url,
       extras: [
-        "README.md",
+        {"README.md", title: "Home"},
         "usage-rules.md",
         "CHANGELOG.md",
         "CODE_OF_CONDUCT.md",
@@ -189,13 +189,25 @@ defmodule CharterAgreementSigner.MixProject do
         "LICENSE",
         "NOTICE",
         "SECURITY.md",
-        "docs/consumer-integration.md",
-        "docs/errors.md",
-        "docs/getting-started.md",
-        "docs/recipes.md",
-        "docs/security.md",
-        "docs/telemetry.md",
-        "docs/upgrading.md"
+        "documentation/topics/integration/consumer-integration.md",
+        "documentation/reference/errors.md",
+        "documentation/tutorials/getting-started.md",
+        "documentation/how-to/recipes.md",
+        "documentation/topics/integration/security.md",
+        "documentation/topics/integration/telemetry.md",
+        "documentation/how-to/upgrading.md"
+      ],
+      groups_for_extras: [
+        Tutorials: ~r"/tutorials/",
+        Topics: ~r"/topics/",
+        "How-to": ~r"/how-to/",
+        Reference: ~r"/reference/",
+        "Project information": ~r"^(CHANGELOG|CODE_OF_CONDUCT|CONTRIBUTING|IPR|LICENSE|NOTICE|SECURITY)",
+        "Agent guidance": ["usage-rules.md"]
+      ],
+      groups_for_modules: [
+        Signing: [CharterAgreementSigner],
+        Telemetry: [CharterAgreementSigner.Telemetry]
       ]
     ]
   end

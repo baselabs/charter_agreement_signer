@@ -5,7 +5,7 @@ a counterparty verifier, and a porting note for non-Elixir signers.
 The HSM/KMS adapters are integration templates: they compile against this
 package but require your configured client and a real custody service to run.
 Their callback contracts are specified below. For an executable in-memory
-demo with real Ed25519 signatures, start with [Getting started](getting-started.md).
+demo with real Ed25519 signatures, start with [Getting started](../tutorials/getting-started.md).
 
 ## Recipe: a network-HSM key handle
 
@@ -141,7 +141,7 @@ defmodule MyApp.Counterparty do
 end
 ```
 
-Full walkthrough: [consumer-integration.md](consumer-integration.md).
+Full walkthrough: [consumer-integration.md](../topics/integration/consumer-integration.md).
 
 ## Recipe: inspect a signed receipt
 

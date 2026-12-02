@@ -1,6 +1,6 @@
 # Upgrading
 
-Follow the [release process](https://github.com/baselabs/charter_agreement_signer/blob/master/docs/release.md).
+Follow the [release process](../../CONTRIBUTING.md#release-process).
 CI qualifies the Hex archives for the landing candidate. The release operator dispatches `publish.yml` for the qualified
 `release_commit` and reuses the original `qualification_run` after any required
 approval. Read-back verifies both served archives before the workflow exports the
@@ -156,7 +156,7 @@ Telemetry's closed class list adds `:unsupported_substrate` for the
 `:algorithm_unsupported_on_substrate` span outcome. A
 `{:refused, :signing_key_mismatch}` outcome uses `:refused`. The telemetry
 guide lists all seven classes; the public signing functions retain the
-return shapes in [errors.md](errors.md).
+return shapes in [errors.md](../reference/errors.md).
 
 The in-tree TypeScript copy is removed. Local CI now fetches pinned public
 sources, builds them and runs the pinned signer's own suite using its npm
@@ -285,7 +285,7 @@ predates it. What shipped:
 - The closed five-shape error vocabulary.
 - The value-free telemetry surface (`[:charter_agreement_signer, :sign,
   :start|:stop]`; no handler is attached by default; see
-  [telemetry.md](telemetry.md)).
+  [telemetry.md](../topics/integration/telemetry.md)).
 - Runtime dependencies: `charter_agreement_protocol ~> 0.1.0` and
   `:telemetry ~> 1.4` (zero transitive deps).
 - The full guide set, the runnable `examples/charter_lifecycle` reference

@@ -7,7 +7,7 @@ enforces most of them structurally, and the rest are posture.
 1. **Never give this library a private key.** Custody lives entirely behind
    your `{module, ref}` handle. If you find yourself putting key bytes into a
    handle term for production, stop; that is a custody design failure, not a
-   convenience (see [docs/security.md](docs/security.md)).
+   convenience (see [documentation/topics/integration/security.md](documentation/topics/integration/security.md)).
 
 2. **Implement `sign/2` and `key_identity/1`.** They are required. Resolve
    `kid` and the public key in the ONE `key_identity/1` call; never split

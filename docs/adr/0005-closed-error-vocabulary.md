@@ -19,7 +19,7 @@ Amended 2026-10-13: telemetry recognizes these seven classes: `:ok`,
 span seam, `:algorithm_unsupported_on_substrate` maps to
 `:unsupported_substrate`, and `{:refused, :signing_key_mismatch}` maps to
 `:refused`. The classes carry no error code or value. The signing entry
-points' current return shapes remain documented in `docs/errors.md`.
+points' current return shapes remain documented in `documentation/reference/errors.md`.
 
 Amended 2026-10-13 for CAP 0.6.0: preparation maps `signing_refused`
 and `signing_key_mismatch` to the refusal shape, `signing_key_invalid` to
@@ -57,7 +57,7 @@ release pass hardened it.
    through this library (a wrong-length signature is `:signing_failed`
    before assembly).
 4. **Additive-only within the 0.x line**; a removal or rename is a breaking
-   change (per `docs/upgrading.md`).
+   change (per `documentation/how-to/upgrading.md`).
 
 ## Consequences
 

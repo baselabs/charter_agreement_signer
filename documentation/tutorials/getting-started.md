@@ -119,7 +119,7 @@ The result is `{:error, :signing_failed}`. No compact is returned.
   forms a revision, dual acceptances and a governing view using both 1.0 packages.
 - [The lifecycle example](https://github.com/baselabs/charter_agreement_signer/tree/master/examples/charter_lifecycle)
   also signs a receipt and a termination. Its source includes tests.
-- [Custody recipes](recipes.md) describe the adapter contract for a real HSM or KMS.
-- [Errors](errors.md) and [security](security.md) explain refusals, limits and trust.
+- [Custody recipes](../how-to/recipes.md) describe the adapter contract for a real HSM or KMS.
+- [Errors](../reference/errors.md) and [security](../topics/integration/security.md) explain refusals, limits and trust.
 - [The Livebook](https://github.com/baselabs/charter_agreement_signer/blob/master/examples/charter_signing_roundtrip.livemd)
   runs this same descriptor flow interactively.

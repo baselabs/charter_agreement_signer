@@ -4,7 +4,7 @@ defmodule CharterAgreementSigner.Telemetry do
 
   The library emits events but does NOT attach a handler — a fresh application
   sees nothing until it attaches one (`:telemetry.attach/4` or a
-  `Telemetry.Metrics` reporter; `docs/telemetry.md` carries the runnable
+  `Telemetry.Metrics` reporter; `documentation/topics/integration/telemetry.md` carries the runnable
   example). What is emitted is deliberately tiny:
 
     * `[:charter_agreement_signer, :sign, :start]` —
@@ -46,7 +46,7 @@ defmodule CharterAgreementSigner.Telemetry do
 
   @prefix [:charter_agreement_signer, :sign]
 
-  # The single source of truth for both axes. docs/telemetry.md's tables are
+  # The single source of truth for both axes. documentation/topics/integration/telemetry.md's tables are
   # diffed against these by telemetry_test.exs — a drift reds the suite.
   @objects [:descriptor, :receipt, :acceptance, :termination]
   @classes [

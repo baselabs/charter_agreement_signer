@@ -1,7 +1,7 @@
 # DEMO-ONLY custodies for the lifecycle example. Each handle is a seeded
 # in-process Ed25519 pair behind the signer's behaviour — an illustrative
 # fiction standing in for HSM/KMS custody. Production hosts implement these
-# callbacks against their own custody (the library's docs/recipes.md).
+# callbacks against their own custody (the library's documentation/how-to/recipes.md).
 defmodule CharterLifecycle.Keys do
   @moduledoc false
 

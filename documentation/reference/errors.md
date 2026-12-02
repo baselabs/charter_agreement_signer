@@ -43,4 +43,4 @@ to the top-level substrate reason. Every other preparation error is
 Within 1.x, removing or renaming an error shape or documented code requires
 a major release. Additive codes are documented in minor releases. Compatible
 fixes may correct malformed-input handling; record CAP's verification identity
-and read [Upgrading](upgrading.md) when moving the dependency lock.
+and read [Upgrading](../how-to/upgrading.md) when moving the dependency lock.

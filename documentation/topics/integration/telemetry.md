@@ -50,7 +50,7 @@ capability-limited job exercises substrate failures on every signing kind.
 The finish failure class is tested at the public `sign_span/2` seam because
 CAP preparation plus the custody guard prevents a caller from producing
 that outcome under CAP's contract. Signing entry point return shapes are in
-[errors.md](errors.md). The TypeScript signer has no telemetry surface.
+[errors.md](../../reference/errors.md). The TypeScript signer has no telemetry surface.
 
 ## Attaching
 

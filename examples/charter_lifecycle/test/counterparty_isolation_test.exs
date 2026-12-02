@@ -2,7 +2,7 @@ defmodule CharterLifecycle.CounterpartyIsolationTest do
   @moduledoc """
   The mechanical half of the counterparty contract: the receiving side
   references ONLY charter_agreement_protocol — never the signer. The claim
-  in docs/consumer-integration.md is prose; THIS is the proof. A drift (an
+  in documentation/topics/integration/consumer-integration.md is prose; THIS is the proof. A drift (an
   import of the signer into Counterparty) reds here.
   """
 

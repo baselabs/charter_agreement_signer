@@ -13,7 +13,7 @@ Restated from the signer's boundary invariants, for reporting:
 - The library never solicits, processes, or retains private key material —
   custody lives entirely behind the caller's key-handle callbacks (a handle
   that embeds key bytes in its term has chosen that posture itself — see
-  [docs/security.md](docs/security.md) § Trust boundaries).
+  [documentation/topics/integration/security.md](documentation/topics/integration/security.md) § Trust boundaries).
 - Every signature is verified against the handle-snapshot public key before
   success — a wrong-key sign is `:signing_failed`, never a false success
   (proven red-capable in the suite).
@@ -86,7 +86,7 @@ sha256sum -c SHA256SUMS
 
 Compare the package archive's SHA-256 with the checksum on its Hex version page.
 Verify the commit named by the tag using the
-[release source attestation](https://github.com/baselabs/charter_agreement_signer/blob/master/docs/release.md#release-source-attestation).
+[release source attestation](CONTRIBUTING.md#release-source-attestation).
 
 Qualification runs the reproducibility gate on the CI runner: two
 cache-isolated builds of the exact archive must agree byte for byte.

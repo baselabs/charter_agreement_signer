@@ -16,7 +16,7 @@ defmodule CharterLifecycle.MixProject do
   # DEMO-ONLY custodies: both key handles hold in-process seeded key pairs.
   # That is an illustrative fiction — a real deployment's custody is an
   # HSM/KMS/key server behind each host's own handle module (see the
-  # library's docs/recipes.md). Nothing here teaches production custody.
+  # library's documentation/how-to/recipes.md). Nothing here teaches production custody.
   #
   # This is its OWN mix project: the signer dep is `path: "../.."`, so the
   # library's dependency wall (which scans the library's mix.exs/lib) stays

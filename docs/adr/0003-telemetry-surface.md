@@ -62,4 +62,4 @@ has no purity clause).
 The scope note on the no-install-task absence (no Igniter installer in
 0.1.0) rides here: adding one is additive tooling, gated on the same
 same-commit allowlist discipline. The axis may only grow additively; a
-rename is a breaking change per `docs/upgrading.md`.
+rename is a breaking change per `documentation/how-to/upgrading.md`.
