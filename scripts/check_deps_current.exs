@@ -1,6 +1,6 @@
 # Dependency-currency gate — the Elixir port of the former shell gate. Run:
 #
-#     mix run --no-start scripts/check_deps_current.exs
+#     elixir scripts/check_deps_current.exs
 #
 # Exits nonzero whenever `mix hex.outdated` shows RESOLVABLE drift ("Update
 # possible"), so staying current is mechanical, not remembered.
@@ -11,10 +11,7 @@
 # Dev/test-only and transitive deps are covered (--all).
 #
 # Runs in the CALLER'S working directory: it gates whichever mix project the
-# caller is in (CI's gate job and the alias run it from the repo root; CI's
-# example job runs it from examples/charter_lifecycle via the job's
-# working-directory). No internal cd — a script-relative cd would re-check
-# the repo root from the example job, whose root deps were never fetched.
+# caller is in (the gate runs it for both Mix projects). No internal cd.
 #
 # hex.outdated itself exits nonzero BOTH on drift and on lookup failure, so
 # the classifier is the rendered result table, not the command's exit code;

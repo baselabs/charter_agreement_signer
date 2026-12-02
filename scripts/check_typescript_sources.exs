@@ -38,8 +38,27 @@ run!.(signer, ["run", "build"])
 # tests with none failing, so a pin whose test script runs nothing fails.
 %{"minimum_tests" => minimum} = TypeScriptSources.pin!(:signer)
 
-{output, status} = System.cmd("npm", ["test"], cd: signer, stderr_to_stdout: true)
-IO.write(output)
+test_port =
+  Port.open({:spawn_executable, System.find_executable("npm")}, [
+    :binary,
+    :exit_status,
+    :stderr_to_stdout,
+    cd: signer,
+    args: ["test"]
+  ])
+
+collect_output = fn collect, chunks ->
+  receive do
+    {^test_port, {:data, chunk}} ->
+      IO.binwrite(:stdio, chunk)
+      collect.(collect, [chunk | chunks])
+
+    {^test_port, {:exit_status, status}} ->
+      {chunks |> Enum.reverse() |> IO.iodata_to_binary(), status}
+  end
+end
+
+{output, status} = collect_output.(collect_output, [])
 if status != 0, do: raise("typescript source check: npm test failed (#{status})")
 
 count = fn label ->

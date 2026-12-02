@@ -52,63 +52,39 @@ defmodule CharterAgreementSigner.MixProject do
     ]
   end
 
-  # `mix ci` runs the library and example batteries plus the pinned
-  # TypeScript signer suite and the pinned verifier build. CI runs these
-  # in separate Linux jobs. Local merged coverage needs CAS_LIMITED_PATH;
-  # qualification supplies CAS_LIMITED_COVERAGE from its limited job.
-  # Setup and matrix breadth remain CI-specific. The first step requires MIX_ENV=test;
-  # every later step shares that environment and aborts on failure.
   defp aliases do
     [
       "typescript.sources": "run --no-start scripts/materialize_typescript_sources.exs",
       "typescript.check": "run --no-start scripts/check_typescript_sources.exs",
-      ci: [
+      gate: [
         &enforce_test_env!/1,
-        "deps.get --check-locked",
-        "format --check-formatted",
-        "deps.compile",
-        "compile --warnings-as-errors",
-        "credo --strict",
-        "run --no-start scripts/check_merged_coverage.exs",
-        "dialyzer",
-        "docs --warnings-as-errors",
-        "hex.audit",
-        "deps.audit",
-        "run --no-start scripts/check_deps_current.exs",
-        # Public source pins and the TypeScript signer's own test suite.
-        "typescript.sources",
-        "typescript.check",
-        # Exercise signing through a consumer of the unpacked package.
-        "run --no-start scripts/check_packaged_signing.exs",
-        # Two cache-isolated builds of the exact archive must agree byte for
-        # byte (the release reproducibility gate).
-        "run --no-start scripts/check_reproducible.exs",
-        # job: example (the workflow's working-directory: examples/charter_lifecycle)
+        "cmd scripts/toolchain.sh --self-test",
+        "cmd mix format --check-formatted --no-compile",
+        "cmd --cd examples/charter_lifecycle mix format --check-formatted --no-compile",
+        "cmd elixir scripts/check_package_declaration.exs",
+        "cmd mix deps.get --check-locked",
+        "cmd mix deps.unlock --check-unused",
+        "cmd mix hex.audit",
+        "cmd elixir scripts/check_deps_current.exs",
+        "cmd mix deps.compile credo mix_audit --include-children",
+        "cmd mix run --no-compile --no-deps-check --no-start scripts/check_source_tools.exs",
         "cmd --cd examples/charter_lifecycle mix deps.get --check-locked",
+        "cmd --cd examples/charter_lifecycle mix deps.unlock --check-unused",
         "cmd --cd examples/charter_lifecycle mix hex.audit",
-        "cmd --cd examples/charter_lifecycle mix deps.audit",
-        "cmd --cd examples/charter_lifecycle mix run --no-start ../../scripts/check_deps_current.exs",
-        "cmd --cd examples/charter_lifecycle mix format --check-formatted",
-        "cmd --cd examples/charter_lifecycle mix deps.compile",
-        "cmd --cd examples/charter_lifecycle mix compile --warnings-as-errors",
-        "cmd --cd examples/charter_lifecycle mix credo --strict",
-        "cmd --cd examples/charter_lifecycle mix test"
-      ]
+        "cmd --cd examples/charter_lifecycle elixir ../../scripts/check_deps_current.exs",
+        "cmd --cd examples/charter_lifecycle mix deps.compile credo mix_audit --include-children",
+        "cmd --cd examples/charter_lifecycle mix run --no-compile --no-deps-check --no-start ../../scripts/check_source_tools.exs",
+        "cmd elixir scripts/check_reproducible.exs",
+        "cmd go run github.com/rhysd/actionlint/cmd/actionlint@914e7df21a07ef503a81201c76d2b11c789d3fca",
+        "cmd go run github.com/zricethezav/gitleaks/v8@83d9cd684c87d95d656c1458ef04895a7f1cbd8e git --config .gitleaks.toml --redact --no-banner"
+      ],
+      ci: ["gate", "cmd mix test --trace"]
     ]
   end
 
-  # The replacement for the former `env MIX_ENV=test` re-exec: fail fast on a
-  # :dev boot, with the invocation in the message. (The guard runs as the
-  # first alias step, so every later step in the SAME mix process already
-  # boots under :test.)
   defp enforce_test_env!(_args) do
     if Mix.env() != :test do
-      Mix.raise("""
-      `mix ci` runs under MIX_ENV=test — a :dev boot skips test/support and
-      hides its warnings. Re-run as:
-
-        MIX_ENV=test mix ci
-      """)
+      Mix.raise("Run the qualification gate with MIX_ENV=test so it checks test dependencies.")
     end
   end
 

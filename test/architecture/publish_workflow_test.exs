@@ -65,15 +65,16 @@ defmodule PublishWorkflowTest do
     refute script =~ ~r/System\.cmd\(\s*"(?:sh|bash|tar)"/
   end
 
-  test "qualification requires workflow syntax and secret scanning" do
+  test "qualification requires the edit gate with workflow syntax and secret scanning" do
     ci = File.read!(Path.join(@root, ".github/workflows/ci.yml"))
+    %{"gate" => gate, "qualified" => qualified} = workflow_jobs(ci)
+    mix = File.read!(Path.join(@root, "mix.exs"))
 
-    [_, needs] =
-      Regex.run(~r/^  qualified:\n(?:^    [^\n]*\n)*?^    needs: \[([^\n]+)\]$/m, ci)
-
-    jobs = String.split(needs, ", ")
-    assert "workflow-syntax" in jobs
-    assert "secret-scan" in jobs
+    assert qualified =~ ~r/^    needs: \[[^\n]*\bgate\b[^\n]*\]$/m
+    assert gate =~ "GATE_CLASS: edit-computable"
+    assert gate =~ "run: mix gate"
+    assert mix =~ "cmd go run github.com/rhysd/actionlint/cmd/actionlint@"
+    assert mix =~ "cmd go run github.com/zricethezav/gitleaks/v8@"
   end
 
   test "workflow runtimes come from the committed version declarations" do
@@ -147,7 +148,6 @@ defmodule PublishWorkflowTest do
     qualified = Map.fetch!(jobs, "qualified")
 
     assert qualified =~ ~r/^    needs: \[[^\n]*\bhex-qualification\b[^\n]*\]$/m
-    assert qualify =~ "timeout-minutes: 90 # no green run yet"
     assert qualify =~ "uses: #{@action}"
     assert qualify =~ @hex_version
     assert qualify =~ "operation: qualify"
@@ -276,7 +276,7 @@ defmodule PublishWorkflowTest do
 
     assert ci =~ key
     assert warmer =~ key
-    assert ci =~ "BEAM_MATRIX: ${{ needs.toolchain.outputs.beam_matrix }}"
+    assert ci =~ "BEAM_MATRIX: ${{ needs.standard-test.outputs.beam_matrix }}"
     assert ci =~ "cover/standard-{lane['elixir_release']}-{lane['otp']}.coverdata"
   end
 
