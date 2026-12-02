@@ -502,8 +502,8 @@ algorithm-aware signing for CAP's revision-3 ML-DSA registry act:
   wall, shipped-artifact package census + consumer smoke, and the
   release-candidate reproducibility gate (`mix ci` mirrors CI step-for-step).
 
-[Unreleased]: https://github.com/baselabs/charter_agreement_signer/compare/v2.0.0...HEAD
-[2.0.0]: https://github.com/baselabs/charter_agreement_signer/releases/tag/v2.0.0
+[Unreleased]: https://github.com/baselabs/charter_agreement_signer/compare/baselabs_charter_agreement_signer-v2.0.0...HEAD
+[2.0.0]: https://github.com/baselabs/charter_agreement_signer/releases/tag/baselabs_charter_agreement_signer-v2.0.0
 [1.4.0]: https://github.com/baselabs/charter_agreement_signer/releases/tag/v1.4.0
 [1.0.0]: https://github.com/baselabs/charter_agreement_signer/releases/tag/v1.0.0
 [0.5.0]: https://github.com/baselabs/charter_agreement_signer/releases/tag/v0.5.0

@@ -178,7 +178,7 @@ defmodule CharterAgreementSigner.MixProject do
     [
       formatters: ["html", "markdown"],
       main: "readme",
-      source_ref: "v#{@version}",
+      source_ref: "baselabs_charter_agreement_signer-v#{@version}",
       source_url: @source_url,
       extras: [
         {"README.md", title: "Home"},

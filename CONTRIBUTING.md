@@ -105,18 +105,21 @@ Qualify the release in CI, land the qualified commit, then dispatch publication.
 
    The workflow exports the SBOM for the served commit, both archives,
    and `SHA256SUMS` in `release-assets`.
-6. Compare the package archive with Hex's checksum. Create the version tag
-   and GitHub release from `release-assets` on the commit named by the served
-   docs. The docs archive in that artifact is the archive read back from Hex.
+6. Compare the package archive with Hex's checksum. Create the scoped tag
+   `baselabs_charter_agreement_signer-v<version>` and GitHub release from
+   `release-assets` on the commit named by the served docs. The docs archive
+   in that artifact is the archive read back from Hex.
    Dispatch `pages.yml` on the default branch to deploy the static site.
 
 ### Verify the published release
 
 Download the published assets and check their digests. Compare the package
-archive's SHA-256 with the checksum on its Hex version page.
+archive's SHA-256 with the checksum on its Hex version page. Use the tag on
+the GitHub release in place of `<release-tag>`. Releases before 2.0.0 use
+`v<version>`.
 
 ```sh
-gh release download "v<version>" --repo baselabs/charter_agreement_signer
+gh release download "<release-tag>" --repo baselabs/charter_agreement_signer
 sha256sum -c SHA256SUMS
 ```
 
@@ -136,7 +139,7 @@ custom predicate types.
 
 ```sh
 published_commit=$(gh api \
-  "repos/baselabs/charter_agreement_signer/commits/v<version>" -q .sha)
+  "repos/baselabs/charter_agreement_signer/commits/<release-tag>" -q .sha)
 archive="charter_agreement_signer-<version>.tar"
 # Use the original predicate identifier for both current and earlier attestations.
 predicate=$(printf '%s/%s/%s' \
