@@ -15,6 +15,8 @@ runtime requirements. Keep the Elixir range in `mix.exs`, the OTP majors in
 `config/config.exs`, and the matrix pins in `.tool-versions` aligned in the
 same commit. CI reads the pinned matrix from `.tool-versions`.
 
+`mix ci` requires `python3` (Python 3.11 or newer) with PyYAML installed.
+
 The developer platforms are macOS and Linux. On Windows, use WSL2, clone
 inside the Linux filesystem, and follow the Linux setup. Qualification jobs
 run on Linux. The TypeScript checks also require Node (pinned in

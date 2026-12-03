@@ -141,6 +141,36 @@ defmodule PublishWorkflowTest do
     end
   end
 
+  test "qualification composites verify runtimes, install Hex and restore artifacts" do
+    beam =
+      ~S|run: scripts/toolchain.sh --installed "elixir=$EXPECTED_ELIXIR" "erlang=$EXPECTED_OTP"|
+
+    hex_source = "https://raw.githubusercontent.com/baselabs/.github#{@hex_version}"
+    hex = [~s|version="$(curl -fsSL '#{hex_source}')"|, ~S|mix local.hex "$version" --force|]
+
+    checks = [
+      {"setup-beam", [beam]},
+      {"install-hex", hex},
+      {"restore-checked-dependencies",
+       ["name: checked-dependencies", ~S|run: tar -xzf "$RUNNER_TEMP/dependencies.tar.gz" deps|]},
+      {"restore-lane-build",
+       ["name: ${{ inputs.artifact }}", ~S|run: tar -xzf "$RUNNER_TEMP/build.tar.gz"|]}
+    ]
+
+    ci = File.read!(Path.join(@root, ".github/workflows/ci.yml"))
+
+    for {action, expected_lines} <- checks do
+      assert ci =~ "uses: ./.github/actions/#{action}\n"
+
+      path = Path.join(@root, ".github/actions/#{action}/action.yml")
+      lines = path |> File.read!() |> String.split("\n") |> Enum.map(&String.trim/1)
+
+      for line <- expected_lines do
+        assert line in lines, path
+      end
+    end
+  end
+
   test "qualification retains archives for the declared package" do
     ci = File.read!(Path.join(@root, ".github/workflows/ci.yml"))
     jobs = workflow_jobs(ci)
@@ -150,6 +180,10 @@ defmodule PublishWorkflowTest do
     assert qualified =~ ~r/^    needs: \[[^\n]*\bhex-qualification\b[^\n]*\]$/m
     assert qualify =~ "uses: #{@action}"
     assert qualify =~ @hex_version
+    assert [checkout] =
+             Regex.run(~r/actions\/checkout@[^\n]+\n        with:\n(?: {10}[^\n]+\n)+/, qualify)
+
+    assert checkout =~ "          fetch-depth: 0\n"
     assert qualify =~ "operation: qualify"
     assert qualify =~ "package: charter_agreement_signer"
     assert qualify =~ "package-directory: ."
