@@ -180,6 +180,7 @@ defmodule PublishWorkflowTest do
     assert qualified =~ ~r/^    needs: \[[^\n]*\bhex-qualification\b[^\n]*\]$/m
     assert qualify =~ "uses: #{@action}"
     assert qualify =~ @hex_version
+
     assert [checkout] =
              Regex.run(~r/actions\/checkout@[^\n]+\n        with:\n(?: {10}[^\n]+\n)+/, qualify)
 
