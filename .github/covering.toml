@@ -1,7 +1,7 @@
 # mix ci runs the same gate before the selected ExUnit tests.
 gate = [
   "python3 scripts/covering_parity.py check",
-  { run = "mix gate", env = { MIX_ENV = "test" } },
+  { run = "mix gate", env = { MIX_ENV = "test", MIX_OS_CONCURRENCY_LOCK = "0" } },
 ]
 
 # Includes external actions called by the gate's local composite actions.
@@ -11,10 +11,6 @@ setup = [
   "actions/setup-go",
   "actions/upload-artifact",
 ]
-
-[[ignore_env]]
-name = "MIX_OS_CONCURRENCY_LOCK"
-reason = "Works around a lock handoff between sequential Mix processes on the hosted runner."
 
 [[ci_only]]
 job = "gate"

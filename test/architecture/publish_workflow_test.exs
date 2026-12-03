@@ -9,12 +9,31 @@ defmodule PublishWorkflowTest do
   @triggering_actor ~s|contains(fromJSON('["corepay","palermo-git"]'), github.triggering_actor)|
   @actor_gate @actor <> " && " <> @triggering_actor
 
+  @runs_mix ~r/\bmix [a-z]|actions\/install-hex/
+  @lock ~s(MIX_OS_CONCURRENCY_LOCK: "0")
+
   test "every workflow that runs mix turns off the build lock" do
-    for path <- Path.wildcard(Path.join(@root, ".github/workflows/*.{yml,yaml}")) do
+    for path <- Path.wildcard(Path.join(@root, ".github/workflows/*.{yml,yaml}")),
+        Path.basename(path) != "ci.yml" do
       workflow = File.read!(path)
 
-      if workflow =~ ~r/\bmix [a-z]/ do
-        assert workflow =~ ~r/^env:\n(?:  #[^\n]*\n)*  MIX_OS_CONCURRENCY_LOCK: "0"\n/m, path
+      if workflow =~ @runs_mix do
+        assert workflow =~ ~r/^env:\n(?:  #[^\n]*\n)*  #{@lock}\n/m, path
+      end
+    end
+  end
+
+  test "the qualification workflow scopes the build lock to the steps and jobs that run mix" do
+    ci = File.read!(Path.join(@root, ".github/workflows/ci.yml"))
+    refute ci =~ ~r/^env:/m
+
+    for {job, body} <- workflow_jobs(ci), body =~ @runs_mix do
+      if job == "gate" do
+        for step <- Regex.split(~r/^      - /m, body), step =~ @runs_mix do
+          assert step =~ ~r/^        env:\n(?:          [^\n]*\n)*          #{@lock}\n/m, step
+        end
+      else
+        assert body =~ ~r/^    env:\n(?:      [^\n]*\n)*      #{@lock}\n/m, job
       end
     end
   end
